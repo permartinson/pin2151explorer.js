@@ -1,0 +1,291 @@
+Slugfest
+U18: 131072 bytes, valid true
+U15: 131072 bytes, valid true
+U14: 131072 bytes, valid true
+
+# Sounds
+0: sampled 7C:401C, 7343 bytes, 5 tracks from 95: d5c6349731e0
+1: speech 7D:4002, 1095 bytes, 2 tracks from 48: 865d682323e3
+2: speech 7D:444A, 3455 bytes, 6 tracks from 46: da2d33f7721e
+3: speech 7D:51CA, 4080 bytes, 2 tracks from 35: f7057edd1795
+4: speech 7D:61BB, 5979 bytes, 2 tracks from 36: 8a5df4baff3b
+5: speech 7D:7917, 5592 bytes, 2 tracks from 37: 773900211d10
+6: speech 7D:8EF0, 5430 bytes, 2 tracks from 38: f346d574142f
+7: speech 7D:A427, 3612 bytes, 2 tracks from 3D: 1b579e6e849b
+8: sampled 7E:4002, 7186 bytes, 19 tracks from 01: c11ccddab655
+9: sampled 7E:5C15, 3668 bytes, 13 tracks from 01: 9804c2718a8d
+10: sampled 7E:6A6A, 3785 bytes, 2 tracks from 87: e1375543d986
+11: speech 7E:7934, 5779 bytes, 2 tracks from 30: c6ac5385c937
+12: speech 7E:8FC8, 3800 bytes, 2 tracks from 31: 5195cffaac5e
+13: speech 7E:9EA1, 4083 bytes, 4 tracks from 32: 675e9dbef212
+14: speech 7E:AE95, 4020 bytes, 2 tracks from 33: 61f8ffa7efea
+15: sampled 7F:4002, 2594 bytes, 18 tracks from 01: 4dd91510f7b8
+16: sampled 7F:4A25, 5564 bytes, 15 tracks from 01: 0ed5ea8d71ac
+17: sampled 7F:5FE2, 6438 bytes, 18 tracks from 01: 601b40468227
+18: sampled 7F:7909, 7729 bytes, 24 tracks from 01: 6272822d1c92
+19: speech 7F:973B, 829 bytes, 2 tracks from 47: 45c17001b317
+20: speech BC:4002, 6907 bytes, 2 tracks from 39: 61dae008cc87
+21: speech BC:5AFE, 6937 bytes, 2 tracks from 3C: d35d7a7cf015
+22: speech BC:7618, 9991 bytes, 2 tracks from 3A: 596159b4de4a
+23: speech BC:9D20, 4060 bytes, 2 tracks from 3B: 6e6501c161bd
+24: speech BC:ACFD, 4571 bytes, 2 tracks from 3E: c2c1037f0c4f
+25: speech BD:4002, 5035 bytes, 2 tracks from 40: fa11cc466330
+26: speech BD:53AE, 4810 bytes, 2 tracks from 49: fd4afe2ab1c4
+27: speech BD:6679, 4310 bytes, 2 tracks from 3F: 392a67c83551
+28: speech BD:7750, 6807 bytes, 2 tracks from 45: f1b3ede9f0cb
+29: speech BD:91E8, 3392 bytes, 2 tracks from 34: aed2fbeb4e48
+30: speech BD:9F29, 3992 bytes, 2 tracks from 1D: 30c387881cb8
+31: speech BD:AEC2, 4308 bytes, 2 tracks from 11: 492406a13498
+32: speech BE:4002, 3552 bytes, 2 tracks from 41: dd093481e2a9
+33: speech BE:4DE3, 3712 bytes, 2 tracks from 42: 5d2edfe3289a
+34: speech BE:5C64, 5498 bytes, 2 tracks from 43: b775058b743b
+35: speech BE:71DF, 4370 bytes, 2 tracks from 44: e9db2988d8d6
+36: speech BE:82F2, 5618 bytes, 2 tracks from 4A: b522f6c0fdfb
+37: speech BE:98E5, 5454 bytes, 2 tracks from 4B: d87e296aa193
+38: speech BE:AE34, 3432 bytes, 2 tracks from 4D: d677ae54acd8
+39: speech BF:4002, 3842 bytes, 2 tracks from 4E: 7b5705b29cf6
+40: speech BF:4F05, 3702 bytes, 2 tracks from 4C: 9b890202a7ad
+41: speech BF:5D7C, 5160 bytes, 2 tracks from 4F: ca37184fdfaf
+42: speech BF:71A5, 4820 bytes, 2 tracks from 18: 6cc1fa2ce1f8
+43: speech BF:847A, 3652 bytes, 2 tracks from 19: 95d57c3912a7
+44: speech BF:92BF, 7265 bytes, 2 tracks from 1A: f8a13a65ccb1
+45: speech BF:AF21, 2863 bytes, 2 tracks from 1B: 1f2f210dcfa8
+46: speech DC:4002, 3003 bytes, 2 tracks from 1C: 1e59b96ac2d4
+47: speech DC:4BBE, 3083 bytes, 2 tracks from 1E: a1bddd8ef5a7
+48: speech DC:57CA, 6238 bytes, 2 tracks from 10: a6c458c76dff
+49: speech DC:7029, 5560 bytes, 2 tracks from 12: 9620923a19c7
+50: speech DC:85E2, 3552 bytes, 2 tracks from 1F: 0446234e59c5
+51: speech DC:93C3, 4720 bytes, 2 tracks from 3A: 716f73fee34c
+52: speech DC:A634, 2844 bytes, 2 tracks from 13: aaab3f9ae2de
+53: speech DC:B151, 3102 bytes, 2 tracks from B9: b004f95bc57f
+54: speech DD:4002, 2474 bytes, 2 tracks from 14: a49f83aa3180
+55: speech DD:49AD, 5390 bytes, 2 tracks from 15: d9f8a3a95f00
+56: speech DD:5EBC, 4840 bytes, 2 tracks from 16: 6b3d12430684
+57: speech DD:71A5, 2175 bytes, 2 tracks from 17: 3b0a908fb8ac
+58: speech DD:7A25, 2324 bytes, 2 tracks from B8: a4671e84fafa
+59: speech DD:833A, 4850 bytes, 2 tracks from BA: ea58de33b313
+60: speech DD:962D, 10631 bytes, 2 tracks from BC: 95e42f74b45d
+61: speech DE:4002, 5837 bytes, 2 tracks from BB: 41341a5f9ffe
+
+# Instruments
+0: 1 tracks: 334e5dfbbbec
+1: 2 tracks: 63bb4b9c50de
+2: 1 tracks: f56305fce4e0
+3: 1 tracks: 4f213a0a2a39
+4: 1 tracks: e2e1284cfd42
+7: 1 tracks: 7a08f3728663
+10: 1 tracks: f9bdb3450e87
+11: 1 tracks: 62c16b104fcb
+12: 1 tracks: f70095ff3b8b
+13: 1 tracks: 0f6ce2a6c935
+14: 2 tracks: 8f0d43710df9
+18: 1 tracks: c83268474943
+19: 6 tracks: 22b5c35500c1
+20: 10 tracks: 7a4aa0778f97
+21: 9 tracks: f81b4e42e14e
+22: 2 tracks: cb9c9e6804ba
+23: 3 tracks: 5cf00c83dc51
+24: 6 tracks: 8361eab7a533
+25: 6 tracks: 006150069ac0
+26: 5 tracks: 4260f432dd54
+28: 1 tracks: 743b2957fd91
+29: 7 tracks: d532de4069c3
+30: 1 tracks: e6690cfe525b
+32: 1 tracks: db09af6f1966
+33: 1 tracks: 3ce7b4b11957
+34: 1 tracks: e19ac4e5a9d5
+35: 1 tracks: 4f9e82e6665d
+36: 1 tracks: a6dca535ee76
+37: 1 tracks: 1114f31e7b8b
+38: 1 tracks: 7b41fd62d6d0
+39: 6 tracks: 35614b126a3b
+40: 2 tracks: 6a98c8017268
+41: 3 tracks: cd219d1cf942
+42: 3 tracks: bb97f3be121d
+43: 1 tracks: 1c57e0dafae3
+44: 11 tracks: 9e14123e8871
+45: 11 tracks: b16c38682d56
+46: 13 tracks: 6c7d4b1a2610
+47: 1 tracks: a3b586f99b0a
+48: 1 tracks: e4effb34f4db
+49: 1 tracks: 202bca0d8e36
+50: 1 tracks: 05ea734c7e76
+51: 1 tracks: a6b645c4d7d7
+52: 4 tracks: e0f7e00be03f
+53: 1 tracks: 66627a70fdc8
+54: 1 tracks: af5065ddbdd8
+55: 3 tracks: cdf9b60d2f1e
+57: 1 tracks: d068ed04453a
+58: 2 tracks: 266f81cab645
+
+# Tracks
+01: music, 1640 notes, 367 sounds, 87.89 s, loop from 43.95: e1fdb94fd21c
+02: music, 12 notes, 0 sounds, 5.49 s: bb0df6e780f6
+03: music, 22894 notes, 2245 sounds, 600.88 s, cut: 76b04ae55b38
+04: music, 2636 notes, 341 sounds, 77.25 s, loop from 38.63: 8de09f33798b
+05: music, 18848 notes, 0 sounds, 600.00 s, cut: 6a0300c6d30e
+06: music, 48 notes, 0 sounds, 5.49 s: 2403f3b5e7ae
+10: speech, 0 notes, 1 sounds, 2.24 s: c9953729425c
+11: speech, 0 notes, 1 sounds, 1.56 s: b7e1e1383e05
+12: speech, 0 notes, 1 sounds, 2.00 s: c070da082deb
+13: speech, 0 notes, 1 sounds, 1.02 s: f16cc37d166f
+14: speech, 0 notes, 1 sounds, 0.90 s: 0c66058f49ca 2acf27f809e5
+15: speech, 0 notes, 1 sounds, 1.93 s: 628312c8d7c8
+16: speech, 0 notes, 1 sounds, 1.74 s: 79aa90bd4273
+17: speech, 0 notes, 1 sounds, 0.79 s: c53a0c008a2d 97b7e90b7af2
+18: speech, 0 notes, 1 sounds, 1.74 s: d3420a9897d9
+19: speech, 0 notes, 1 sounds, 1.33 s: 09fac97fb15b
+1A: speech, 0 notes, 1 sounds, 2.61 s: 70ccc54a0e65
+1B: speech, 0 notes, 1 sounds, 1.04 s: e6b3f4977bf0
+1C: speech, 0 notes, 1 sounds, 1.09 s: d21fe301635d
+1D: speech, 0 notes, 1 sounds, 1.43 s: 7ab96db5422d
+1E: speech, 0 notes, 1 sounds, 1.11 s: 50e61c8359cd
+1F: speech, 0 notes, 1 sounds, 1.29 s: 1f6035d0f80e
+30: speech, 0 notes, 11 sounds, 22.82 s: 721e3b93de44
+31: speech, 0 notes, 1 sounds, 1.36 s: 0c0a7964d833
+32: speech, 0 notes, 1 sounds, 1.47 s: 329bc244817c
+33: speech, 0 notes, 1 sounds, 1.45 s: 9b1031e8475d
+34: speech, 0 notes, 1 sounds, 1.22 s: 05ed6baa292c
+35: speech, 0 notes, 1 sounds, 1.47 s: bf4a46a774ff
+36: speech, 0 notes, 1 sounds, 2.15 s: e7ef1ae87289
+37: speech, 0 notes, 1 sounds, 2.00 s: 7e064aa1dc82
+38: speech, 0 notes, 1 sounds, 1.95 s: 656f952907ac
+39: speech, 0 notes, 1 sounds, 2.49 s: 68cd13fba8c8
+3A: speech, 0 notes, 2 sounds, 5.28 s: 97d46229b4c5
+3B: speech, 0 notes, 1 sounds, 1.47 s: fd54ff46d6a1
+3C: speech, 0 notes, 1 sounds, 2.49 s: 488a80e4845d
+3D: speech, 0 notes, 1 sounds, 1.31 s: 537679ca8db6
+3E: speech, 0 notes, 1 sounds, 1.65 s: f1bebab6d12b
+3F: speech, 0 notes, 2 sounds, 3.02 s: 84aed9082d76
+40: speech, 0 notes, 1 sounds, 1.81 s: d36dc6cf2c6b
+41: speech, 0 notes, 1 sounds, 1.29 s: ddc657804fa9
+42: speech, 0 notes, 1 sounds, 1.34 s: 1e2fdb4f29ac
+43: speech, 0 notes, 1 sounds, 1.97 s: 0cddc8079ae4
+44: speech, 0 notes, 1 sounds, 1.58 s: 104dc40a776c
+45: speech, 0 notes, 1 sounds, 2.45 s: c9bcd2b2e073
+46: speech, 0 notes, 1 sounds, 1.25 s: df59ec52a138
+47: speech, 0 notes, 2 sounds, 1.56 s: 96c6261be1c0
+48: speech, 0 notes, 2 sounds, 1.65 s: 96b490e6433e
+49: speech, 0 notes, 1 sounds, 1.74 s: a813dd1caad4
+4A: speech, 0 notes, 1 sounds, 2.02 s: 4eb0cada459e
+4B: speech, 0 notes, 1 sounds, 1.97 s: 0b62ed026d6c
+4C: speech, 0 notes, 1 sounds, 1.34 s: 5b8391ef4d47
+4D: speech, 0 notes, 1 sounds, 1.24 s: b07d237b038d
+4E: speech, 0 notes, 1 sounds, 1.38 s: 61203abd5bb7
+4F: speech, 0 notes, 1 sounds, 1.86 s: dd3be8044c7e
+50: effect, 2 notes, 0 sounds, 0.12 s: d1af9ed49695 f00765d52b96
+51: effect, 2 notes, 0 sounds, 0.12 s: 774670afb6aa 0d6760f7628c
+52: effect, 9 notes, 0 sounds, 0.34 s: 63eea0097a9e b80fe80aa9c9
+53: effect, 6 notes, 0 sounds, 0.29 s: b4ec34d3afb4 a4be970e22d2
+54: effect, 2 notes, 0 sounds, 0.60 s: 6fecf9fa76a1 22622dac3af9
+55: effect, 2 notes, 0 sounds, 0.15 s: d6a8b60251d0 e60acdaaa94e
+56: effect, 2 notes, 0 sounds, 0.15 s: 64cd7f1ae60d 5ea92d1c33c5
+57: effect, 1 notes, 0 sounds, 0.38 s: 42eec2de3639 83ec95b0ca55
+58: effect, 4 notes, 0 sounds, 0.26 s: 6a26f0638392 8927733099d3
+59: effect, 1 notes, 0 sounds, 0.68 s: 91acb8657229 427ca11e70f3
+80: effect, 40 notes, 0 sounds, 0.76 s: 936e35b35f02 5346d4e3a9db
+81: effect, 182 notes, 26 sounds, 3.26 s: 0ea2cbb91fab
+82: effect, 24 notes, 0 sounds, 1.16 s: 71ca45351f14
+83: effect, 24 notes, 0 sounds, 1.54 s: f1c88e41e5c4
+84: effect, 24 notes, 0 sounds, 1.91 s: 4d52f4c4260f
+85: effect, 120 notes, 0 sounds, 5.40 s: a11aaece20ac
+86: effect, 68 notes, 0 sounds, 7.33 s: 327b3c5ab986
+87: effect, 0 notes, 1 sounds, 0.43 s: 80fc4afa7930 adcfc2c2b691
+88: effect, 110 notes, 15 sounds, 1.73 s: d395553a5b87
+89: effect, 148 notes, 22 sounds, 2.41 s: 9a431a669823
+8A: effect, 152 notes, 20 sounds, 2.93 s: 8599a200e4e2
+8B: effect, 144 notes, 0 sounds, 10.34 s: cc63274a82a7
+8C: effect, 161 notes, 0 sounds, 22.32 s, loop from 1.72: 77a430979f86
+8D: effect, 288 notes, 0 sounds, 2.91 s: 1d600c484718
+8E: effect, 182 notes, 0 sounds, 4.86 s: 424795415708
+8F: effect, 230 notes, 34 sounds, 6.64 s: 5ac0c9585c56
+90: effect, 8 notes, 0 sounds, 2.63 s: 3ab4564325e2
+91: effect, 18 notes, 1 sounds, 1.79 s: ffe028038467
+92: effect, 96 notes, 20 sounds, 2.70 s: 060c024477f4
+93: effect, 124 notes, 22 sounds, 3.58 s: 561aeb8865b3
+94: effect, 176 notes, 25 sounds, 6.16 s: b46bb4814f59
+95: effect, 344 notes, 42 sounds, 7.61 s: a80192804f7b
+96: effect, 2 notes, 0 sounds, 0.38 s: f318ffc32f6b 316feaea1dd2
+97: effect, 2 notes, 0 sounds, 0.60 s: d405e71d8d50 fcaeca74f843
+98: effect, 8 notes, 1 sounds, 2.94 s: 1c94b31dd368
+99: effect, 108 notes, 0 sounds, 2.31 s: 9f6ec9875472
+9A: effect, 2 notes, 0 sounds, 1.58 s: abe6716a1af6
+9B: effect, 8 notes, 11 sounds, 0.58 s: ab8476927d7b 9ef254cd8315
+9C: effect, 16 notes, 0 sounds, 0.47 s: 3db8e924176c 5366a4d4b85e
+9D: effect, 4 notes, 1 sounds, 0.45 s: 61e028794c6a f11f10fce2cd
+9E: effect, 4 notes, 1 sounds, 0.42 s: 5c7baa7074fd cc7b5acdca9f
+9F: effect, 4 notes, 1 sounds, 0.38 s: 304c95b8d8b7 4d3b68fd4c7a
+A0: effect, 4 notes, 1 sounds, 0.35 s: b9afbe7a6662 97ecfc02ce9b
+A1: effect, 4 notes, 1 sounds, 0.31 s: f241a3c1c238 8c525aa56e68
+A2: effect, 4 notes, 1 sounds, 0.28 s: cf9a48a3ee32 e200ad2df885
+A3: effect, 4 notes, 1 sounds, 0.24 s: 4e2ae3f6bae2 d39d03ca8d09
+A4: effect, 4 notes, 1 sounds, 0.20 s: 4fcea2e5bca7 c278be3772a8
+A5: effect, 120 notes, 38 sounds, 4.34 s: 1587476633c0
+A6: effect, 94 notes, 19 sounds, 2.94 s: 2b77ae33029f
+A7: effect, 192 notes, 0 sounds, 3.66 s: 22d1ca987bfa
+A8: effect, 111 notes, 28 sounds, 2.94 s: ee8e4d64cde2
+A9: effect, 88 notes, 20 sounds, 2.94 s: 7895ab77e5ac
+AA: effect, 96 notes, 0 sounds, 4.54 s: 99e87f24ddef
+AB: effect, 88 notes, 18 sounds, 2.62 s: 8f4854b8790a
+AC: effect, 44 notes, 20 sounds, 1.97 s: 8c51a772e0fe
+AD: effect, 120 notes, 21 sounds, 2.51 s: 021cbeb2d90d
+AE: effect, 114 notes, 0 sounds, 3.47 s: 901c2c027f99
+AF: effect, 56 notes, 0 sounds, 3.90 s: 446538097264
+B8: speech, 0 notes, 1 sounds, 0.84 s: 3f05f8631135 fb9a1d88870c
+B9: speech, 0 notes, 1 sounds, 1.13 s: 3e057f6b5d84
+BA: speech, 0 notes, 1 sounds, 1.74 s: 1e3f25ac747d
+BB: speech, 0 notes, 1 sounds, 2.09 s: 72bd4289435c
+BC: speech, 0 notes, 1 sounds, 3.81 s: 1cb8ec57bc58
+7A00: speech, 0 notes, 11 sounds, 22.82 s: 6685dbc60675
+7A01: speech, 0 notes, 1 sounds, 1.36 s: f6746ca4aae5
+7A02: speech, 0 notes, 1 sounds, 1.47 s: df016cf4ab2a
+7A03: speech, 0 notes, 1 sounds, 1.45 s: d2a809ef3260
+7A04: speech, 0 notes, 1 sounds, 1.22 s: a9e9766786aa
+7A05: speech, 0 notes, 1 sounds, 1.47 s: eff141d1b97f
+7A06: speech, 0 notes, 1 sounds, 2.15 s: 0a699e2c67fa
+7A07: speech, 0 notes, 1 sounds, 2.00 s: 5434de41a2c8
+7A08: speech, 0 notes, 1 sounds, 1.95 s: 220f39bacb74
+7A09: speech, 0 notes, 1 sounds, 2.49 s: 292f901fcf66
+7A0A: speech, 0 notes, 2 sounds, 5.28 s: 02a754197ffc
+7A0B: speech, 0 notes, 1 sounds, 1.47 s: 4124f361dab5
+7A0C: speech, 0 notes, 1 sounds, 2.49 s: c5b47a65df20
+7A0D: speech, 0 notes, 1 sounds, 1.31 s: 5eca9d969054
+7A0E: speech, 0 notes, 1 sounds, 1.65 s: e372810fdaa3
+7A0F: speech, 0 notes, 2 sounds, 3.02 s: 7cfa7fa26a3a
+7A10: speech, 0 notes, 1 sounds, 1.81 s: 9a1061cd27dd
+7A11: speech, 0 notes, 1 sounds, 1.29 s: 328ca6328d8f
+7A12: speech, 0 notes, 1 sounds, 1.34 s: 40738228a7c9
+7A13: speech, 0 notes, 1 sounds, 1.97 s: 930c3347cd05
+7A14: speech, 0 notes, 1 sounds, 1.58 s: 67d45a0089e6
+7A15: speech, 0 notes, 1 sounds, 2.45 s: b025ae92db82
+7A16: speech, 0 notes, 1 sounds, 1.25 s: dc1a8ce55c21
+7A17: speech, 0 notes, 2 sounds, 1.56 s: 7941154e6421
+7A18: speech, 0 notes, 2 sounds, 1.65 s: d3c656c79062
+7A19: speech, 0 notes, 1 sounds, 1.74 s: 9764a206a1a5
+7A1A: speech, 0 notes, 1 sounds, 2.02 s: eb2d95b88fac
+7A1B: speech, 0 notes, 1 sounds, 1.97 s: 7008606c65a2
+7A1C: speech, 0 notes, 1 sounds, 1.34 s: a69760eea167
+7A1D: speech, 0 notes, 1 sounds, 1.24 s: b73946ba54ea
+7A1E: speech, 0 notes, 1 sounds, 1.38 s: 84be535d04cd
+7A1F: speech, 0 notes, 1 sounds, 1.86 s: d2b46d0779d9
+7A20: speech, 0 notes, 1 sounds, 1.74 s: 412be95a7a1b
+7A21: speech, 0 notes, 1 sounds, 1.33 s: 48a05df4487f
+7A22: speech, 0 notes, 1 sounds, 2.61 s: a098309ffeb7
+7A23: speech, 0 notes, 1 sounds, 1.04 s: 6a73f1a1fa11
+7A24: speech, 0 notes, 1 sounds, 1.09 s: fe25986a8769
+7A25: speech, 0 notes, 1 sounds, 1.43 s: 143d09f1cc2c
+7A26: speech, 0 notes, 1 sounds, 1.11 s: 83ee88c97de9
+7A27: speech, 0 notes, 1 sounds, 1.29 s: 360b42d88858
+7A28: speech, 0 notes, 1 sounds, 2.24 s: ecad69f24c6a
+7A29: speech, 0 notes, 1 sounds, 1.56 s: 2d6e612c6509
+7A2A: speech, 0 notes, 1 sounds, 2.00 s: 549cea9dcd40
+7A2B: speech, 0 notes, 1 sounds, 1.02 s: a475fc2cdcbe
+7A2C: speech, 0 notes, 1 sounds, 0.90 s: 076d12ec0fb7 2acf27f809e5
+7A2D: speech, 0 notes, 1 sounds, 1.93 s: d88e9ff7a627
+7A2E: speech, 0 notes, 1 sounds, 1.74 s: 87d8021b24fb
+7A2F: speech, 0 notes, 1 sounds, 0.79 s: 178780332a0d 97b7e90b7af2
+7A30: speech, 0 notes, 1 sounds, 0.84 s: b8e8c65418ee fb9a1d88870c
+7A31: speech, 0 notes, 1 sounds, 1.13 s: f19ad9b6ce90
+7A32: speech, 0 notes, 1 sounds, 1.74 s: ad7441f2d2e0
+7A33: speech, 0 notes, 1 sounds, 2.09 s: 28f87a193fcb
+7A34: speech, 0 notes, 1 sounds, 3.81 s: 4f6573a39862

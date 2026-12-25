@@ -1,0 +1,178 @@
+import { undefinedIfDamaged } from "../Pin2151ExplorerError.js";
+import type { NoteEvent, RecordingEvent } from "../player/events.js";
+import { commandTypes } from "../rom/RomContext.js";
+import type { RomContext } from "../rom/RomContext.js";
+import type { SoundKind } from "../sounds/RomSound.js";
+import type { Sounds } from "../sounds/Sounds.js";
+import { writeWav } from "../sounds/wav.js";
+import { SAMPLE_RATE, toSeconds } from "../time.js";
+import { followTrack } from "./followTrack.js";
+import type { Playback, TimeRange } from "./followTrack.js";
+import type { InstructionReader } from "./instructions.js";
+import { renderTrack } from "./renderTrack.js";
+import type { CatalogEntry, TrackKind } from "./TrackCatalog.js";
+import { describeTrack } from "./trackText.js";
+
+/** A note on the YM2151. Times are in seconds from the start of the track. */
+export interface TrackNote {
+  readonly time: number;
+  /** Until it is let go, or the next note on the channel. It can be heard fading after that. */
+  readonly duration: number;
+  /** 0 to 7. */
+  readonly channel: number;
+  /** In semitones, where 60 is C4 (middle C) and 69 is A4, 440 Hz. Can have decimals. */
+  readonly pitch: number;
+  /** The number of the instrument in `rom.instruments`, if the track has chosen one. */
+  readonly instrument: number | undefined;
+  /** How loud it is when it starts, from 0 to 127. */
+  readonly volume: number;
+  /** True for a note that continues from the one before without a new attack. */
+  readonly isTied: boolean;
+}
+
+/** A place where a track plays a sampled sound or speech. */
+export interface TrackSound {
+  /** In seconds from the start of the track. */
+  readonly time: number;
+  readonly kind: SoundKind;
+  /** The index in `rom.sounds`. */
+  readonly sound: number;
+  readonly address: number;
+}
+
+/** The part of a track that repeats until something stops it. In seconds. */
+export interface TrackLoop {
+  readonly startTime: number;
+  readonly endTime: number;
+}
+
+export interface TrackAudioOptions {
+  /** How many times to play the part that repeats. 1 if it isn't given. */
+  readonly loops?: number;
+}
+
+export interface TrackWavOptions extends TrackAudioOptions {
+  /** True to mark the last time through the loop, for programs that can repeat it. */
+  readonly loopPoints?: boolean;
+}
+
+const MAX_LOOPS = 100;
+
+/** A piece of music, an effect or some speech, which the game asks for by its number. */
+export class Track {
+  /** The number that the game asks for it with. `formatTrackNumber()` gives it as text. */
+  public readonly number: number;
+  public readonly kind: TrackKind;
+  /** True for music that waits for a good place in the music that is played before it starts. */
+  public readonly isDeferred: boolean;
+  /** The numbers of the instruments that it uses, in `rom.instruments`. */
+  public readonly instruments: readonly number[];
+  private knownPlayback: Playback | undefined;
+
+  /** @internal */
+  constructor(
+    private readonly entry: CatalogEntry,
+    private readonly ctx: RomContext,
+    private readonly reader: InstructionReader,
+    private readonly soundList: Sounds,
+  ) {
+    this.number = entry.number;
+    this.kind = entry.kind;
+    this.isDeferred = entry.command.type === commandTypes.waitingMusic;
+    this.instruments = entry.uses.instruments;
+  }
+
+  /** The length in seconds, with the intro and one time through the loop. */
+  public get duration(): number {
+    return toSeconds(this.playback.end);
+  }
+
+  /** The part that repeats, or undefined if the track ends. What comes before is the intro. */
+  public get loop(): TrackLoop | undefined {
+    const { loop } = this.playback;
+    return loop && { startTime: toSeconds(loop.start), endTime: toSeconds(loop.end) };
+  }
+
+  /** True if the track goes on for more than 10 minutes without repeating. The rest is left out. */
+  public get isCut(): boolean {
+    return this.playback.isCut;
+  }
+
+  /** The notes in the order they start, one time through the loop. */
+  public get notes(): TrackNote[] {
+    const { notes, noteEnds, end } = this.playback;
+    const channelEnds = new Map<number, number>();
+    const result: TrackNote[] = [];
+    // From the end, so that what comes next on the channel is known.
+    let nextEnd = noteEnds.length - 1;
+    for (let i = notes.length - 1; i >= 0; i--) {
+      const note = notes[i];
+      for (; nextEnd >= 0 && noteEnds[nextEnd].time > note.time; nextEnd--) {
+        channelEnds.set(noteEnds[nextEnd].channel, noteEnds[nextEnd].time);
+      }
+      result.push(describeNote(note, channelEnds.get(note.channel) ?? end));
+      channelEnds.set(note.channel, note.time);
+    }
+    return result.reverse();
+  }
+
+  /** The sampled sounds and the speech in the order they start, one time through the loop. */
+  public get sounds(): TrackSound[] {
+    return this.playback.recordings.flatMap((event) => this.describeSound(event));
+  }
+
+  /**
+   * Plays the track with everything mixed: mono, 55,930 samples per second. Sounds from a missing
+   * file are silent.
+   */
+  public toSamples(options?: TrackAudioOptions): Int16Array {
+    return renderTrack(this.playback, countLoops(options), ({ bank, start, end }) =>
+      undefinedIfDamaged(() => this.ctx.banks.slice(bank, start, end)),
+    );
+  }
+
+  /** A complete WAV file with everything mixed: mono, 16 bits. */
+  public toWav(options?: TrackWavOptions): Uint8Array {
+    const { loop } = this.playback;
+    return writeWav({
+      samples: this.toSamples(options),
+      sampleRate: SAMPLE_RATE,
+      loop: loop && options?.loopPoints ? lastPass(loop, countLoops(options)) : undefined,
+    });
+  }
+
+  /** The track as text, for people to read. */
+  public toText(): string {
+    return describeTrack(this);
+  }
+
+  /** Worked out when something needs it, since it takes a while for long tracks. */
+  private get playback(): Playback {
+    this.knownPlayback ??= followTrack(this.ctx, this.reader, this.entry.command);
+    return this.knownPlayback;
+  }
+
+  private describeSound(event: RecordingEvent): TrackSound[] {
+    if (event.type !== "sample" && event.type !== "speech") return [];
+    const kind = event.type === "sample" ? "sampled" : "speech";
+    const sound = this.soundList.indexOf(kind, event.recording);
+    const address = this.soundList.info(sound)?.address;
+    // Tracks get silence by playing a place without a sound.
+    if (address === undefined) return [];
+    return [{ time: toSeconds(event.time), kind, sound, address }];
+  }
+}
+
+function describeNote(note: NoteEvent, end: number): TrackNote {
+  const { time, channel, pitch, instrument, volume, isTied } = note;
+  const duration = toSeconds(end - time);
+  return { time: toSeconds(time), duration, channel, pitch, instrument, volume, isTied };
+}
+
+const countLoops = (options?: TrackAudioOptions) =>
+  Math.min(MAX_LOOPS, Math.max(1, Math.floor(options?.loops ?? 1) || 1));
+
+function lastPass({ start, end }: TimeRange, loops: number): TimeRange {
+  const before = (loops - 1) * (end - start);
+  return { start: start + before, end: end + before };
+}

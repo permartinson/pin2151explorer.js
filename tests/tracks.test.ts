@@ -1,0 +1,166 @@
+import { describe, expect, test } from "vitest";
+import { Pin2151Explorer } from "../src/Pin2151Explorer.js";
+import type { Track } from "../src/Pin2151Explorer.js";
+import {
+  chooseInstrument,
+  effect,
+  end,
+  endLoop,
+  loop,
+  makeRom,
+  music,
+  note,
+  playSample,
+  rest,
+  tiedNote,
+} from "./helpers/madeUpRom.js";
+import type { MadeUpGame } from "./helpers/madeUpRom.js";
+
+const C4 = 0x3e;
+const A4 = 0x4a;
+
+function load(game: MadeUpGame) {
+  const { u18, u15 } = makeRom(game);
+  return Pin2151Explorer.load([u18, u15]).tracks;
+}
+
+function musicWith(...instructions: number[][]): Track {
+  const voice = music(chooseInstrument(), ...instructions);
+  const track = load({ commands: [[1, 0]], music: [{ 0: voice }] }).get(0);
+  if (!track) throw new Error("There is no track.");
+  return track;
+}
+
+describe("tracks", () => {
+  test("have the numbers of the commands that play something", () => {
+    const tracks = load({
+      commands: [
+        [0, 0],
+        [1, 0],
+        [2, 1],
+        [4, 0],
+        [7, 0],
+        [1, 1],
+      ],
+      music: [{ 0: music(chooseInstrument(), note(C4, 5), end()) }, {}],
+      effects: [{ 8: effect(playSample(0, 5), end()) }],
+      samples: [[1, 2, 3]],
+      phrases: [[4, 5, 6]],
+      speech: [[0]],
+    });
+    expect(tracks.count).toBe(4);
+    expect(tracks.numbers).toEqual([1, 2, 3, 4]);
+    expect([...tracks].map(({ kind }) => kind)).toEqual(["music", "music", "effect", "speech"]);
+    expect([...tracks].map(({ isDeferred }) => isDeferred)).toEqual([false, true, false, false]);
+    expect(tracks.get(0)).toBeNull();
+    expect(tracks.get(2)?.notes).toEqual(tracks.get(1)?.notes);
+  });
+
+  test("have notes with their time and pitch", () => {
+    const { notes, duration, loop: noLoop } = musicWith(note(C4, 20), tiedNote(A4, 10), end());
+    expect(notes.map(({ pitch, isTied }) => [pitch, isTied])).toEqual([
+      [60, false],
+      [69, true],
+    ]);
+    expect(notes[0].duration).toBeCloseTo(2 * notes[1].duration, 1);
+    expect(notes[1].time).toBeCloseTo(notes[0].time + notes[0].duration);
+    expect(notes[0]).toMatchObject({ channel: 0, instrument: 0 });
+    expect(duration).toBeGreaterThan(notes[1].time);
+    expect(noLoop).toBeUndefined();
+  });
+
+  test("have the part that repeats", () => {
+    const track = musicWith(note(A4, 30), loop(0), note(C4, 10), rest(10), endLoop());
+    const { startTime = 0, endTime = 0 } = track.loop ?? {};
+    const inLoop = track.notes.filter(({ time }) => time >= startTime);
+    expect(track.duration).toBe(endTime);
+    expect(track.isCut).toBe(false);
+    expect(inLoop.map(({ pitch }) => pitch)).toEqual([60]);
+    expect(track.notes[0].pitch).toBe(69);
+  });
+
+  test("repeat as many times as the loop says", () => {
+    const track = musicWith(loop(3), loop(2), note(C4, 5), endLoop(), endLoop(), end());
+    expect(track.notes).toHaveLength(6);
+    expect(track.loop).toBeUndefined();
+  });
+
+  test("have no loop when they end with silence without end", () => {
+    const track = musicWith(note(C4, 10), rest(5), loop(0), rest(50), endLoop());
+    expect(track.loop).toBeUndefined();
+    expect(track.notes).toHaveLength(1);
+  });
+
+  test("tell which sounds they play", () => {
+    const track = load({
+      commands: [[4, 0]],
+      effects: [{ 8: effect(playSample(0, 20), playSample(1, 20), end()) }],
+      samples: [
+        [1, 2, 3],
+        [4, 5],
+      ],
+    }).get(0);
+    expect(track?.sounds.map(({ kind, sound }) => [kind, sound])).toEqual([
+      ["sampled", 0],
+      ["sampled", 1],
+    ]);
+  });
+
+  test("can be written as text", () => {
+    const track = musicWith(note(A4, 30), loop(0), note(C4, 10), endLoop());
+    expect(track.toText().replace(/\d+\.\d\d/g, "0.00")).toBe(
+      [
+        "Track 00, music",
+        "Intro:",
+        "   0.00  channel 0  A4   0.00 s  (instrument 0, volume 119)",
+        // The channel still has other settings than the next times.
+        "   0.00  channel 0  C4   0.00 s  (instrument 0, volume 119)",
+        "   0.00  channel 0  C4   0.00 s  (instrument 0, volume 119)",
+        "Loop:",
+        "   0.00  channel 0  C4   0.00 s  (instrument 0, volume 119)",
+        "   0.00  back to 0.00",
+        "",
+      ].join("\n"),
+    );
+  });
+});
+
+describe("the audio of a track", () => {
+  const looped = musicWith(loop(0), note(C4, 10), rest(10), endLoop());
+  const { startTime = 0, endTime = 0 } = looped.loop ?? {};
+  const loopLength = Math.round((endTime - startTime) * 55930);
+
+  test("has the right pitch", () => {
+    const samples = musicWith(note(A4, 60), end())
+      .toSamples()
+      .subarray(4000, 4000 + 55930 / 4);
+    const crossings = samples.filter((value, i) => i > 0 && value >= 0 && samples[i - 1] < 0);
+    // A quarter of a second of 440 Hz.
+    expect(Math.abs(crossings.length - 110)).toBeLessThan(3);
+  });
+
+  test("has a part that repeats as many times as asked for", () => {
+    const [once, twice] = [looped.toSamples(), looped.toSamples({ loops: 2 })];
+    expect(twice.length - once.length).toBe(loopLength);
+    expect(twice.subarray(0, once.length)).toEqual(once);
+    for (const loops of [0, -1, NaN]) expect(looped.toSamples({ loops })).toHaveLength(once.length);
+  });
+
+  test("lets the last note fade when it ends", () => {
+    const track = musicWith(note(C4, 10), end());
+    const samples = track.toSamples();
+    expect(samples.length).toBeGreaterThan(track.duration * 55930);
+    expect(samples.length).toBeLessThan((track.duration + 3.01) * 55930);
+  });
+
+  test("can have loop points in the WAV file", () => {
+    const wav = looped.toWav({ loops: 3, loopPoints: true });
+    const text = Buffer.from(wav).toString("latin1");
+    const start = text.indexOf("smpl") + 8 + 36 + 8;
+    const view = new DataView(wav.buffer);
+    const [first, last] = [view.getUint32(start, true), view.getUint32(start + 4, true)];
+    expect(last - first + 1).toBe(loopLength);
+    expect(first).toBe(Math.round(startTime * 55930) + 2 * loopLength);
+    expect(Buffer.from(looped.toWav()).includes("smpl")).toBe(false);
+  });
+});
