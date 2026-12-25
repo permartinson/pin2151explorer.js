@@ -1,0 +1,169 @@
+# Pin2151Explorer.js
+
+Pin2151Explorer.js is a JavaScript library that reads the sound ROM files of Williams and Bally pinball games from the years before DCS, when the sound board had a YM2151 chip for the music. It plays the music and the effects and saves them as WAV files, decodes the speech and the sampled sounds, and shows the notes and the instruments.
+
+The library follows [WPCEdit.js](https://github.com/permartinson/wpcedit.js), which reads the game ROM of the same machines, and [DCSExplorer.js](https://github.com/permartinson/dcsexplorer.js), which reads the sound ROMs of the games that came after. It works in the same way as them.
+
+## Disclaimer
+
+Pin2151Explorer.js is an independent project. It is not affiliated with, endorsed by or sponsored by the copyright or trademark holders of the games. Names of games and companies are only used to describe what the software works with, and trademarks belong to their respective owners.
+
+- **ROM images are not included.** You need to have the right to use the ROM images that you load, and it is up to you to determine if you can use this software without violating any agreement or law.
+- **The contents of a ROM image are copyrighted.** Do not distribute ROM images, modified or not, and do not publish or sell exported sounds or music without permission from the copyright holder. The license of this software covers only its own code.
+
+## Games
+
+The library reads the sound ROMs of WPC games from 1990 to 1993. It is tested with Funhouse, Slugfest, Terminator 2, The Addams Family, Creature from the Black Lagoon and Twilight Zone. Others from the same years should work, but haven't been tried. The sound program is a little different in each game, and the library reads what it needs to know about it from the ROM.
+
+Games from 1993 and on with DCS sound have another format, which DCSExplorer.js reads. System 11 games have the same sound chip, but the library can't read them.
+
+## Installation
+
+```
+npm install pin2151explorer
+```
+
+```javascript
+import { Pin2151Explorer } from "pin2151explorer";
+```
+
+The library runs in browsers and in Node.js. It has no dependencies.
+
+## Quick start
+
+```javascript
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { formatAddress, formatTrackNumber, Pin2151Explorer } from "pin2151explorer";
+
+const files = readdirSync("fh").map((name) => new Uint8Array(readFileSync(`fh/${name}`)));
+const rom = Pin2151Explorer.load(files);
+
+// All music and all effects as WAV files, with the part that repeats played twice
+for (const track of rom.tracks) {
+  writeFileSync(`${formatTrackNumber(track.number)}.wav`, track.toWav({ loops: 2 }));
+}
+
+// The speech and the sampled sounds
+for (const sound of rom.sounds) {
+  if (sound) writeFileSync(`${formatAddress(sound.address).replace(":", "-")}.wav`, sound.toWav());
+}
+
+// The notes of every track
+writeFileSync("tracks.txt", rom.tracks.toText());
+```
+
+A minute of music takes about three seconds to play to a WAV file. In a browser that is best done in a web worker.
+
+## API
+
+### `Pin2151Explorer`
+
+- `Pin2151Explorer.load(files)`: reads the sound ROMs of one game, as an array of `Uint8Array`, and returns a `Rom`. A game has up to three: U18 has the sound program and all lists and most tracks, and U15 and U14 have more sounds. They are recognized by their contents, so the order doesn't matter, and other files, such as the game ROM, are ignored. The data is copied. Several games can be open at the same time.
+
+### `Rom`
+
+- `rom.game.name`: the name of the game, or `undefined` if U18 isn't one that the library knows. It is read anyway.
+- `rom.files`: the sound ROMs, starting with U18. Each has `chip` (`"U18"`, `"U15"` or `"U14"`), `inputIndex` (its position in the array you loaded), `size` and `checksum`, with `isValid` and `invalidParts` (where each part of 32 kB with a wrong checksum starts).
+- `rom.missing`: the chips that the game also has, but that weren't among the files, for example `["U15"]`. Everything else can be used without them.
+- `rom.size`: the size of all files in bytes.
+- `rom.tracks`, `rom.sounds` and `rom.instruments`: see below.
+
+### `rom.tracks`
+
+The game asks the sound board for a track by its number. A track is a small program for each of the channels that it uses: eight on the YM2151, and one for sampled sounds.
+
+- `rom.tracks.count` and `rom.tracks.numbers`: how many tracks there are, and their numbers. Most games skip many numbers. The speech often has numbers from 7A00.
+- `rom.tracks.get(number)`: the `Track` with the number, or `null`. `rom.tracks` can also be used in a `for...of` loop.
+- `rom.tracks.toText()`: all tracks as text.
+
+### `Track`
+
+- `track.number`: `formatTrackNumber(number)` gives it as text, for example `0A`.
+- `track.kind`: `"music"`, `"effect"` or `"speech"`.
+- `track.isDeferred`: `true` for music that waits for a good place in the music that is played before it starts.
+- `track.duration`: the length in seconds, with the intro and one time through the part that repeats.
+- `track.loop`: `startTime` and `endTime` of the part that repeats until something stops it, or `undefined` if the track ends. What comes before is the intro.
+- `track.isCut`: `true` for the few tracks that go on for more than 10 minutes without repeating. The rest of them is left out.
+- `track.notes`: the notes on the YM2151 in the order they start. Each has `time` and `duration` in seconds, `channel` (0 to 7), `pitch` (in semitones, where 60 is middle C, and with decimals), `instrument` (its number in `rom.instruments`), `volume` (0 to 127), and `isTied` (`true` if it continues from the note before without a new attack).
+- `track.sounds`: the sampled sounds and the speech in the order they start. Each has `time`, `kind`, `sound` (its index in `rom.sounds`) and `address`.
+- `track.instruments`: the numbers of the instruments that it uses.
+- `track.toWav(options?)`: a complete WAV file as a `Uint8Array`, with everything mixed: mono, 16 bits, 55930 samples per second. `{ loops: 3 }` plays the part that repeats three times. `{ loopPoints: true }` marks the last of them, for programs that can repeat it. Use two or more loops for that, because the notes from the intro can be heard a little into the first.
+- `track.toSamples(options?)`: the same as an `Int16Array`.
+- `track.toText()`: the track as text. Times are in seconds:
+
+```
+Track 01, music
+Intro:
+   0.02  channel 1  A4   0.27 s  (instrument 0, volume 119)
+   0.02  channel 0  C4   0.55 s  (instrument 0, volume 119)
+Loop:
+   1.12  channel 0  C4   0.55 s  (instrument 0, volume 119)
+   2.22  back to 1.12
+```
+
+### `rom.sounds`
+
+The ROM has no names for the sounds. These are the ones that the tracks play, in the order of their addresses.
+
+- `rom.sounds.count`: the number of sounds.
+- `rom.sounds.get(index)`: decodes the sound and returns a `RomSound`, or `null` if there is none, if it is damaged, or if it is in a missing file. `rom.sounds` can also be used in a `for...of` loop.
+- `rom.sounds.info(index)`: where the sound is, without decoding it, or `null` if there is none:
+  - `kind`: `"speech"` or `"sampled"`.
+  - `address`: its bank and address. `formatAddress(address)` gives it as text, for example `7F:4A25`.
+  - `chip` and `offset`: the ROM that holds it, and the position in that file.
+  - `size`: how many bytes it takes in the ROM.
+  - `sampleRate` and `duration`: samples per second, and the length in seconds.
+  - `tracks`: the numbers of the tracks that play it.
+
+### `RomSound`
+
+- `sound.samples`: an `Int16Array` with one channel, at full volume.
+- `sound.sampleRate`: 22372 for speech, and 11186 for sampled sounds.
+- `sound.duration`: the length in seconds.
+- `sound.kind` and `sound.address`.
+- `sound.toWav()`: a complete WAV file as a `Uint8Array`: mono, 16 bits.
+
+### `rom.instruments`
+
+The settings of the YM2151 for the sounds that it makes itself. These are the instruments that the tracks use.
+
+- `rom.instruments.count` and `rom.instruments.numbers`.
+- `rom.instruments.get(number)`: the instrument, or `null` if no track uses it. `rom.instruments` can also be used in a `for...of` loop. It has `algorithm`, `feedback`, `vibratoSensitivity`, `tremoloSensitivity`, `operators` (four, in the order M1, C1, M2, C2), `tracks` and `bytes`.
+- Each operator has `multiple`, `detune`, `detune2`, `totalLevel`, `keyScale`, `attackRate`, `decayRate`, `sustainRate`, `sustainLevel`, `releaseRate` and `hasTremolo`, with the numbers that the chip uses.
+
+### Errors
+
+When the files can't be read the library throws a `Pin2151ExplorerError`. It is an `Error` with a `message` in English and a `code` that a program can compare with. The messages can change between versions, but the codes stay the same:
+
+| `code` | Meaning |
+|---|---|
+| `not-a-sound-rom` | None of the files is a sound ROM that the library can read. |
+| `missing-u18` | There is a U14 or U15, but no U18, and the others can't be read without it. |
+| `several-games` | There are sound ROMs from more than one game or version. |
+| `unsupported-format` | The sound program in U18 isn't one that the library knows. |
+| `damaged` | The lists in U18 can't be read. |
+
+A sound ROM with the wrong checksum is loaded anyway. `checksum.isValid` is then `false`. If only a few bytes are wrong, almost everything sounds as it should.
+
+## How close it is
+
+The library follows the sound program in the ROM, instruction by instruction, but it isn't an emulator. It was compared with one: 605 of 606 tracks in the tested games have the same notes in the same order, and most of them start within a millisecond of when they do there. When a volume changes little by little, a note can be one step of 0.75 dB louder or quieter.
+
+- The sound chip gives exactly the same samples as [ymfm](https://github.com/aaronsgiles/ymfm).
+- The speech is decoded in the same way as in [PinMAME](https://github.com/vpinball/pinmame), and music, speech and sampled sounds are mixed with the same levels as there.
+- A track is played as if nothing else was playing. In the game, an effect takes over some of the channels of the music.
+
+## Development
+
+- `npm run check`: type check, lint, tests and build. Run it before every commit.
+- `npm run test:update`: makes the snapshots again, after an intended change.
+- `npm run hooks:on`: runs the check before every push.
+
+ROM files are never part of the repository. To run all tests, put the sound ROMs in `roms/`, with one folder per game, or set `PIN2151EXPLORER_ROMS` to another folder with the same layout. Without them those tests are skipped, and the rest use a small made-up game.
+
+- `tests/reference/` has a fingerprint of the notes of every track in the tested games, made with the games' own sound programs in an emulator. The library must play the same notes.
+- `tests/snapshots/` shows what the library finds in each game, so that a change is always noticed.
+
+## License
+
+Pin2151Explorer.js is released under the [BSD 3-Clause license](LICENSE). The sound chip is a port of ymfm by Aaron Giles, and the decoder for the speech is a port of the one in PinMAME. Both have the same license, and their copyright notices are in the same file. A program that includes the library has to show the copyright notices and the license text, for example in its About dialog.
