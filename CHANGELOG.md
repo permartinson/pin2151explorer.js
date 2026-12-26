@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `rom.tracks.revert()` puts back one piece of music, or all of it.
 - `track.room` tells about how many bytes new music can take, and `track.isEdited` if the music is replaced.
 - `rom.sounds.encode()` and `rom.sounds.edit()` replace the speech and the sampled sounds. A new sound that is longer than the old one is moved to empty space, and all tracks that play it are changed to find it there. The checksums stay right.
-- Speech is encoded with the filter of the sound board in mind, so that less noise is heard.
+- Speech is encoded with the filter of the sound board in mind, and the noise is put where the voice hides it. The voice is prepared a little first, so that the chip can follow it better.
 - `rom.sounds.revert()` puts back one of the sounds, or all of them.
 - `rom.changedFiles`: the files to save after a change.
 - `room` in `rom.sounds.info()` tells how many bytes a new sound can take, and `isEdited` if the sound is replaced.

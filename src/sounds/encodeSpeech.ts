@@ -1,11 +1,20 @@
 import { leak, move, nextHistory, nextStep, STEP_START } from "./decodeSpeech.js";
+import { findNoiseWeights, HOP, ORDER } from "./hideNoise.js";
+import type { NoiseWeights } from "./hideNoise.js";
+import { prepareSpeech } from "./prepareSpeech.js";
 import { FILTER_FREQUENCY, filterSteps, unfilterSpeech } from "./speechFilter.js";
 import type { FilterStep } from "./speechFilter.js";
 
 /** How many ways to go on that are kept for each sample. More is slower, and a little better. */
 const WIDTH = 64;
 /** The filter remembers the last two values that go into each step, and that come out of it. */
-const MEMORY = 6;
+const FILTER_MEMORY = 6;
+/** Where in them the last value that came out is. */
+const OUT = 4;
+/** After those come the last values that were heard, and the same with the weights for noise. */
+const HEARD = FILTER_MEMORY;
+const WEIGHTED = HEARD + ORDER;
+const MEMORY = WEIGHTED + ORDER;
 /** How much of what the filter still has to let out counts when the ways are compared. */
 const RINGING_WEIGHT = 0.3;
 const RINGING_LENGTH = 60;
@@ -45,18 +54,29 @@ class Ways {
 /**
  * Encodes speech for the chip HC55536, one bit for each sample. A bit changes everything after it,
  * so this follows many ways at a time, and keeps those that are closest to the samples. It compares
- * what is heard after the filter on the sound board, which hides most of the noise.
+ * what is heard after the filter on the sound board, which hides most of the noise, and puts what is
+ * left where the voice hides it. This is variant 3 of those that were compared by listening: without
+ * `prepareSpeech` it is variant 2, and with a weight of 0 for all noise variant 1.
  */
 export function encodeSpeech(samples: Int16Array, sampleRate: number): Uint8Array {
   const size = Math.ceil(samples.length / 8);
-  const target = unfilterSpeech(lowPass(samples, FILTER_FREQUENCY / sampleRate), sampleRate);
-  const bits = findBits(target, 8 * size, filterSteps(sampleRate));
+  const voice = lowPass(prepareSpeech(samples, sampleRate), FILTER_FREQUENCY / sampleRate).map(
+    (value) => value * SCALE,
+  );
+  const weights = findNoiseWeights(voice);
+  const target = unfilterSpeech(voice, sampleRate);
+  const bits = findBits(target, weights, 8 * size, filterSteps(sampleRate));
   const bytes = new Uint8Array(size);
   bits.forEach((bit, i) => (bytes[i >> 3] |= bit << (i & 7)));
   return bytes;
 }
 
-function findBits(target: ArrayLike<number>, count: number, steps: readonly FilterStep[]) {
+function findBits(
+  target: ArrayLike<number>,
+  weights: readonly NoiseWeights[],
+  count: number,
+  steps: readonly FilterStep[],
+) {
   const ringing = findRinging(steps);
   // For each sample and each way: where it came from, times 2, and its bit.
   const origins = new Uint8Array(count * WIDTH);
@@ -66,8 +86,9 @@ function findBits(target: ArrayLike<number>, count: number, steps: readonly Filt
   const ranks = new Float64Array(2 * WIDTH);
   for (let i = 0; i < count; i++) {
     // A bit is heard in the next sample.
-    const wanted = i + 1 < target.length ? target[i + 1] * SCALE : 0;
+    const wanted = i + 1 < target.length ? target[i + 1] : 0;
     tryBothBits(ways, both, wanted, steps);
+    weighNoise(ways, both, weights[Math.min(Math.floor(i / HOP), weights.length - 1)]);
     for (let way = 0; way < both.count; way++) {
       ranks[way] = both.cost[way] + RINGING_WEIGHT * ringingOf(both.memory, way, ringing);
     }
@@ -92,15 +113,36 @@ function tryBothBits(from: Ways, to: Ways, wanted: number, steps: readonly Filte
     const history = nextHistory(from.history[origin], bit);
     const step = nextStep(from.step[origin], history);
     const value = leak(move(from.value[origin], step, bit));
-    const heard = filterNext(steps, value - wanted, from.memory, origin, to.memory, way);
+    filterNext(steps, value - wanted, from.memory, origin, to.memory, way);
     to.history[way] = history;
     to.step[way] = step;
     to.value[way] = value;
-    to.cost[way] = from.cost[origin] + heard * heard;
   }
 }
 
-/** Puts one value through the filter, from one memory to another, and returns what comes out. */
+/** Adds how much of the noise that can be heard, also behind the voice. */
+function weighNoise(from: Ways, to: Ways, { noise, weighted }: NoiseWeights) {
+  for (let way = 0; way < to.count; way++) {
+    const origin = way >> 1;
+    const old = origin * MEMORY;
+    const put = way * MEMORY;
+    const heard = to.memory[put + OUT];
+    let sum = heard;
+    for (let i = 0; i < ORDER; i++) {
+      sum +=
+        noise[i] * from.memory[old + HEARD + i] - weighted[i] * from.memory[old + WEIGHTED + i];
+    }
+    for (let i = ORDER - 1; i > 0; i--) {
+      to.memory[put + HEARD + i] = from.memory[old + HEARD + i - 1];
+      to.memory[put + WEIGHTED + i] = from.memory[old + WEIGHTED + i - 1];
+    }
+    to.memory[put + HEARD] = heard;
+    to.memory[put + WEIGHTED] = sum;
+    to.cost[way] = from.cost[origin] + sum * sum;
+  }
+}
+
+/** Puts one value through the filter, from one memory to another. */
 function filterNext(
   [first, second]: readonly FilterStep[],
   value: number,
@@ -108,12 +150,12 @@ function filterNext(
   way: number,
   to: Float64Array,
   newWay: number,
-): number {
+): void {
   const at = way * MEMORY;
   const [in1, in2, middle1, middle2] = [from[at], from[at + 1], from[at + 2], from[at + 3]];
   const middle =
     first.gain * (value + 2 * in1 + in2) + first.feedback1 * middle1 + first.feedback2 * middle2;
-  const out1 = from[at + 4];
+  const out1 = from[at + OUT];
   const out =
     second.gain * (middle + 2 * middle1 + middle2) +
     second.feedback1 * out1 +
@@ -123,9 +165,8 @@ function filterNext(
   to[put + 1] = in1;
   to[put + 2] = middle;
   to[put + 3] = middle1;
-  to[put + 4] = out;
+  to[put + OUT] = out;
   to[put + 5] = out1;
-  return out;
 }
 
 /** Of the ways where the chip is in the same state, only the best is worth following. */
@@ -148,10 +189,13 @@ function keepBest(from: Ways, to: Ways, ranks: Float64Array, origins: Uint8Array
  * each pair of remembered values is multiplied by.
  */
 function findRinging(steps: readonly FilterStep[]): Float64Array {
-  const responses = Array.from({ length: MEMORY }, (_, remembered) => {
-    const memory = new Float64Array(MEMORY);
+  const responses = Array.from({ length: FILTER_MEMORY }, (_, remembered) => {
+    const memory = new Float64Array(FILTER_MEMORY);
     memory[remembered] = 1;
-    return Array.from({ length: RINGING_LENGTH }, () => filterNext(steps, 0, memory, 0, memory, 0));
+    return Array.from({ length: RINGING_LENGTH }, () => {
+      filterNext(steps, 0, memory, 0, memory, 0);
+      return memory[OUT];
+    });
   });
   const products = responses.flatMap((a) =>
     responses.map((b) => a.reduce((sum, value, i) => sum + value * b[i], 0)),
@@ -162,16 +206,17 @@ function findRinging(steps: readonly FilterStep[]): Float64Array {
 function ringingOf(memory: Float64Array, way: number, ringing: Float64Array): number {
   const at = way * MEMORY;
   let sum = 0;
-  for (let i = 0; i < MEMORY; i++) {
-    let row = (ringing[i * MEMORY + i] * memory[at + i]) / 2;
-    for (let j = i + 1; j < MEMORY; j++) row += ringing[i * MEMORY + j] * memory[at + j];
+  for (let i = 0; i < FILTER_MEMORY; i++) {
+    let row = (ringing[i * FILTER_MEMORY + i] * memory[at + i]) / 2;
+    for (let j = i + 1; j < FILTER_MEMORY; j++)
+      row += ringing[i * FILTER_MEMORY + j] * memory[at + j];
     sum += 2 * row * memory[at + i];
   }
   return sum;
 }
 
 /** Takes away everything above the frequency, which the speech chip can't play. */
-function lowPass(samples: Int16Array, frequency: number): Float64Array {
+function lowPass(samples: Float64Array, frequency: number): Float64Array {
   const weights = Array.from({ length: 2 * LOW_PASS_SIZE + 1 }, (_, i) => {
     const distance = i - LOW_PASS_SIZE;
     const angle = (Math.PI * i) / LOW_PASS_SIZE;

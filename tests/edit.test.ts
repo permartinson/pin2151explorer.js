@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { EncodedSound, Pin2151Explorer, Pin2151ExplorerError } from "../src/Pin2151Explorer.js";
 import type { Rom } from "../src/Pin2151Explorer.js";
+import { prepareSpeech } from "../src/sounds/prepareSpeech.js";
 import { balance, command, effect, end, makeRom, playSample } from "./helpers/madeUpRom.js";
 import type { MadeUpRom } from "./helpers/madeUpRom.js";
 
@@ -179,10 +180,15 @@ describe("encoding", () => {
     const samples = voice(0.5);
     const sound = load().sounds.encode(SPEECH, samples);
     expect(sound.size).toBe(Math.ceil(samples.length / 8));
-    const wanted = samples.reduce((sum, value) => sum + value ** 2, 0);
-    const wrong = samples.reduce((sum, value, i) => sum + (value - sound.samples[i]) ** 2, 0);
-    // The error is 18 dB below the sound.
-    expect(10 * Math.log10(wanted / wrong)).toBeGreaterThan(18);
+    const energyOf = (values: Float64Array) => values.reduce((sum, value) => sum + value ** 2, 0);
+    const wanted = prepareSpeech(samples, RATE);
+    // Only the treble is a little lower.
+    const loudness = energyOf(wanted) / energyOf(Float64Array.from(samples));
+    expect(loudness).toBeGreaterThan(0.85);
+    expect(loudness).toBeLessThan(1);
+    const wrong = energyOf(wanted.map((value, i) => value - sound.samples[i]));
+    // The noise is 16 dB below the sound.
+    expect(10 * Math.log10(energyOf(wanted) / wrong)).toBeGreaterThan(16);
   });
 
   test("tells what is wrong", () => {
