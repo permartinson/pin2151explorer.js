@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-26
+
 ### Added
 - `rom.tracks.encode()` and `rom.tracks.edit()` replace music with new notes. What comes again is stored once, also in another key, and the places that the game waits for are kept. Channels that haven't been changed can stay as they are.
 - `rom.tracks.revert()` puts back one piece of music, or all of it.
@@ -46,6 +48,7 @@ The first version. It reads the sound ROMs, but can't change them yet.
 - `rom.tracks`: the music and the effects, played with the same notes as in the game, as a WAV file with everything mixed. Music can be repeated as many times as you like, and have loop points. The notes can also be read one by one, or as text.
 - `rom.instruments`: the settings of the sound chip for every instrument.
 
-[Unreleased]: https://github.com/permartinson/pin2151explorer.js/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/permartinson/pin2151explorer.js/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/permartinson/pin2151explorer.js/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/permartinson/pin2151explorer.js/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/permartinson/pin2151explorer.js/releases/tag/v0.1.0

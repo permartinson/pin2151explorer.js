@@ -1,6 +1,6 @@
 # Pin2151Explorer.js
 
-Pin2151Explorer.js is a JavaScript library that reads and changes the sound ROM files of Williams and Bally pinball games from the years before DCS, when the sound board had a YM2151 chip for the music. It plays the music and the effects and saves them as WAV files, decodes the speech and the sampled sounds, and shows the notes and the instruments. It can also replace the speech and the sampled sounds.
+Pin2151Explorer.js is a JavaScript library that reads and changes the sound ROM files of Williams and Bally pinball games from the years before DCS, when the sound board had a YM2151 chip for the music. It plays the music and the effects and saves them as WAV files, decodes the speech and the sampled sounds, and shows the notes and the instruments. It can also replace the speech, the sampled sounds and the music.
 
 The library follows [WPCEdit.js](https://github.com/permartinson/wpcedit.js), which reads the game ROM of the same machines, and [DCSExplorer.js](https://github.com/permartinson/dcsexplorer.js), which reads the sound ROMs of the games that came after. It works in the same way as them.
 
