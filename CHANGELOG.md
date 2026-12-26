@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `rom.sounds.encode()` and `rom.sounds.edit()` replace the speech and the sampled sounds. A new sound that is longer than the old one is moved to empty space, and all tracks that play it are changed to find it there. The checksums stay right.
+- Speech is encoded with the filter of the sound board in mind, so that less noise is heard.
+- `rom.sounds.revert()` puts back one of the sounds, or all of them.
+- `rom.changedFiles`: the files to save after a change.
+- `room` in `rom.sounds.info()` tells how many bytes a new sound can take, and `isEdited` if the sound is replaced.
+- The error codes `invalid-sound` and `no-room`.
+
+### Changed
+- A game is recognized by its sound program too, so that it has its name after its sounds have been replaced.
+
+### Fixed
+- When U18 had been changed, unchanged files for U15 and U14 weren't found.
+
 ## [0.2.0] - 2026-12-25
 
 ### Added

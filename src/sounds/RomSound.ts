@@ -1,5 +1,6 @@
 import { SAMPLE_RATE, SAMPLED_PERIOD, SPEECH_PERIOD } from "../time.js";
-import { decodeSpeech, filterSpeech } from "./decodeSpeech.js";
+import { decodeSpeech } from "./decodeSpeech.js";
+import { filterSpeech } from "./speechFilter.js";
 import { writeWav } from "./wav.js";
 
 /** `sampled` for instruments and effects, and `speech` for speech, which has a chip of its own. */
@@ -10,7 +11,7 @@ export const sampleRates: Readonly<Record<SoundKind, number>> = {
   speech: SAMPLE_RATE / SPEECH_PERIOD,
 };
 
-const SAMPLED_SILENCE = 0x80;
+export const SAMPLED_SILENCE = 0x80;
 
 /** The samples of a sound from its bytes in the ROM. */
 export const decode = (kind: SoundKind, bytes: Uint8Array): Int16Array =>

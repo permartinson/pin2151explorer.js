@@ -6,6 +6,7 @@ import { Tracks } from "../tracks/Tracks.js";
 import { Banks } from "./banks.js";
 import type { Chip } from "./banks.js";
 import { chooseFiles } from "./chooseFiles.js";
+import { RomChanges } from "./RomChanges.js";
 import { RomContext } from "./RomContext.js";
 import type { RomFile } from "./RomFile.js";
 import { readSoundProgram } from "./soundProgram.js";
@@ -13,6 +14,16 @@ import { readSoundProgram } from "./soundProgram.js";
 export interface GameInfo {
   /** The name of the game, or undefined if U18 isn't one that the library knows. */
   readonly name: string | undefined;
+}
+
+/** A sound ROM that has changed, to save or to write to a new chip. */
+export interface ChangedFile {
+  /** Its place in the array that was given to `load()`. */
+  readonly inputIndex: number;
+  /** Its position on the sound board. */
+  readonly chip: Chip;
+  /** The whole file, with the same size as before. */
+  readonly bytes: Uint8Array;
 }
 
 /** The sound ROMs of one loaded game. Several games can be open at the same time. */
@@ -29,6 +40,9 @@ export class Rom {
   /** The music and effects, which play the sounds and the instruments. */
   public readonly tracks: Tracks;
 
+  private readonly data: ReadonlyMap<Chip, Uint8Array>;
+  private readonly changes: RomChanges;
+
   private constructor(input: readonly Uint8Array[]) {
     const { gameName, files, missing, data } = chooseFiles(input);
     const program = readSoundProgram(data.get("U18") ?? new Uint8Array());
@@ -43,7 +57,9 @@ export class Rom {
     this.game = { name: gameName };
     this.files = files;
     this.missing = missing;
-    this.sounds = new Sounds(ctx, catalog);
+    this.data = data;
+    this.changes = new RomChanges(data);
+    this.sounds = new Sounds(ctx, catalog, this.changes);
     this.instruments = new Instruments(ctx, catalog);
     this.tracks = new Tracks(ctx, catalog, this.sounds);
   }
@@ -70,5 +86,17 @@ export class Rom {
   /** The size of all files in bytes. */
   public get size(): number {
     return this.files.reduce((sum, { size }) => sum + size, 0);
+  }
+
+  /** The files to save after `rom.sounds.edit()`. Empty if nothing has changed. */
+  public get changedFiles(): ChangedFile[] {
+    const changed = this.changes.changedChips;
+    return this.files
+      .filter(({ chip }) => changed.includes(chip))
+      .map(({ chip, inputIndex }) => ({
+        inputIndex,
+        chip,
+        bytes: new Uint8Array(this.data.get(chip) ?? []),
+      }));
   }
 }

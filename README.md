@@ -1,6 +1,6 @@
 # Pin2151Explorer.js
 
-Pin2151Explorer.js is a JavaScript library that reads the sound ROM files of Williams and Bally pinball games from the years before DCS, when the sound board had a YM2151 chip for the music. It plays the music and the effects and saves them as WAV files, decodes the speech and the sampled sounds, and shows the notes and the instruments.
+Pin2151Explorer.js is a JavaScript library that reads and changes the sound ROM files of Williams and Bally pinball games from the years before DCS, when the sound board had a YM2151 chip for the music. It plays the music and the effects and saves them as WAV files, decodes the speech and the sampled sounds, and shows the notes and the instruments. It can also replace the speech and the sampled sounds.
 
 The library follows [WPCEdit.js](https://github.com/permartinson/wpcedit.js), which reads the game ROM of the same machines, and [DCSExplorer.js](https://github.com/permartinson/dcsexplorer.js), which reads the sound ROMs of the games that came after. It works in the same way as them.
 
@@ -52,6 +52,19 @@ for (const sound of rom.sounds) {
 writeFileSync("tracks.txt", rom.tracks.toText());
 ```
 
+Replace a sound, and save the files that have changed:
+
+```javascript
+const index = 5;
+const { sampleRate, room } = rom.sounds.info(index);
+const samples = new Int16Array(sampleRate); // One second, for you to fill
+const sound = rom.sounds.encode(index, samples);
+writeFileSync("preview.wav", sound.toWav());
+
+rom.sounds.edit(index, sound);
+for (const { chip, bytes } of rom.changedFiles) writeFileSync(`${chip}.rom`, bytes);
+```
+
 A minute of music takes about three seconds to play to a WAV file. In a browser that is best done in a web worker.
 
 ## API
@@ -66,6 +79,7 @@ A minute of music takes about three seconds to play to a WAV file. In a browser 
 - `rom.files`: the sound ROMs, starting with U18. Each has `chip` (`"U18"`, `"U15"` or `"U14"`), `inputIndex` (its position in the array you loaded), `size` and `checksum`, with `isValid` and `invalidParts` (where each part of 32 kB with a wrong checksum starts).
 - `rom.missing`: the chips that the game also has, but that weren't among the files, for example `["U15"]`. Everything else can be used without them.
 - `rom.size`: the size of all files in bytes.
+- `rom.changedFiles`: the files to save after `rom.sounds.edit()`, each with `inputIndex`, `chip` and `bytes`. Empty if nothing has changed. The files that you loaded are never changed.
 - `rom.tracks`, `rom.sounds` and `rom.instruments`: see below.
 
 ### `rom.tracks`
@@ -104,7 +118,7 @@ Loop:
 
 ### `rom.sounds`
 
-The ROM has no names for the sounds. These are the ones that the tracks play, in the order of their addresses.
+The ROM has no names for the sounds. These are the ones that the tracks play, in the order that their addresses had when the ROM was loaded.
 
 - `rom.sounds.count`: the number of sounds.
 - `rom.sounds.get(index)`: decodes the sound and returns a `RomSound`, or `null` if there is none, if it is damaged, or if it is in a missing file. `rom.sounds` can also be used in a `for...of` loop.
@@ -113,8 +127,16 @@ The ROM has no names for the sounds. These are the ones that the tracks play, in
   - `address`: its bank and address. `formatAddress(address)` gives it as text, for example `7F:4A25`.
   - `chip` and `offset`: the ROM that holds it, and the position in that file.
   - `size`: how many bytes it takes in the ROM.
+  - `room`: how many bytes a new sound can take. A second of speech needs 2797 bytes, and a second of a sampled sound 11186. It gets smaller when other sounds take some of the empty space.
+  - `isEdited`: `true` after `edit()`, until `revert()`.
   - `sampleRate` and `duration`: samples per second, and the length in seconds.
   - `tracks`: the numbers of the tracks that play it.
+
+- `rom.sounds.encode(index, samples)`: makes a new sound for the place of the sound at the index, without changing the ROM. `samples` is an `Int16Array` with one channel, `info(index).sampleRate` samples per second, and about as loud as `get(index)`. Returns an `EncodedSound`: a `RomSound` with what the game will play, and also `bytes` and `size`. Speech takes a while: up to as long as it lasts.
+- `rom.sounds.edit(index, sound)`: replaces the sound with one from `encode()`, for all tracks that play it. If it is longer than the old one it is put in empty space, sometimes in another file. Nothing else is moved, and the checksums stay right.
+- `rom.sounds.revert(index)`: puts back the sound that was there when the ROM was loaded. Without an index it puts back all of them.
+
+A sound can have any length that there is room for, but most tracks go on as if it was as long as before. Funhouse, The Addams Family and Twilight Zone have almost no empty space, so there a new sound can't be much longer than the old one. Speech has only one bit for each sample, and nothing above 3.6 kHz. It sounds best with a clear voice and no music behind it.
 
 ### `RomSound`
 
@@ -134,7 +156,7 @@ The settings of the YM2151 for the sounds that it makes itself. These are the in
 
 ### Errors
 
-When the files can't be read the library throws a `Pin2151ExplorerError`. It is an `Error` with a `message` in English and a `code` that a program can compare with. The messages can change between versions, but the codes stay the same:
+When something can't be done the library throws a `Pin2151ExplorerError`. It is an `Error` with a `message` in English and a `code` that a program can compare with. The messages can change between versions, but the codes stay the same:
 
 | `code` | Meaning |
 |---|---|
@@ -142,7 +164,9 @@ When the files can't be read the library throws a `Pin2151ExplorerError`. It is 
 | `missing-u18` | There is a U14 or U15, but no U18, and the others can't be read without it. |
 | `several-games` | There are sound ROMs from more than one game or version. |
 | `unsupported-format` | The sound program in U18 isn't one that the library knows. |
-| `damaged` | The lists in U18 can't be read. |
+| `damaged` | The lists in U18 can't be read, or there is no sound to replace at the index. |
+| `invalid-sound` | The samples for a new sound can't be used. |
+| `no-room` | There isn't enough empty space in the ROM for a new sound. |
 
 A sound ROM with the wrong checksum is loaded anyway. `checksum.isValid` is then `false`. If only a few bytes are wrong, almost everything sounds as it should.
 
@@ -152,6 +176,7 @@ The library follows the sound program in the ROM, instruction by instruction, bu
 
 - The sound chip gives exactly the same samples as [ymfm](https://github.com/aaronsgiles/ymfm).
 - The speech is decoded in the same way as in [PinMAME](https://github.com/vpinball/pinmame), and music, speech and sampled sounds are mixed with the same levels as there.
+- Replaced sounds were tried in all six games with their own sound programs in the emulator. They play every sample of the new sounds, and their own check of the checksums finds nothing wrong.
 - A track is played as if nothing else was playing. In the game, an effect takes over some of the channels of the music.
 
 ## Development

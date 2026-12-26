@@ -8,7 +8,7 @@ import { Pin2151ExplorerError } from "../Pin2151ExplorerError.js";
 export const BANK_SIZE = 0x8000;
 export const BANK_START = 0x4000;
 export const FIXED_START = 0xc000;
-const FIXED_SIZE = 0x4000;
+export const FIXED_SIZE = 0x4000;
 const PART_MASK = 0x0f;
 const CHIP_MASK = 0xe0;
 
@@ -33,7 +33,7 @@ export interface BankPosition {
 
 /** The bytes of the sound ROMs, addressed the way the sound program does it. */
 export class Banks {
-  constructor(private readonly files: ReadonlyMap<Chip, Uint8Array>) {}
+  constructor(public readonly files: ReadonlyMap<Chip, Uint8Array>) {}
 
   /** The chip and the position for an address, or undefined if the chip doesn't exist. */
   public locate(bank: number, address: number): BankPosition | undefined {

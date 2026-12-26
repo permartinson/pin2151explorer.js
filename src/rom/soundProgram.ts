@@ -1,4 +1,4 @@
-import { FIXED_START } from "./banks.js";
+import { FIXED_SIZE, FIXED_START } from "./banks.js";
 
 /**
  * All games have almost the same sound program for the board's processor, a 6809, but the numbers
@@ -6,7 +6,6 @@ import { FIXED_START } from "./banks.js";
  * from the program itself: it looks for the instructions that use each table or number. That way it
  * can read games and versions that it doesn't know.
  */
-const FIXED_SIZE = 0x4000;
 const CODE_START = 0xdd00;
 const CODE_END = 0xffee;
 /** How far into the part of the program that handles a code to look for an instruction. */
@@ -37,6 +36,8 @@ const noteTableStart = [0, 1, 2, 2, 3, 4, 5, 5, 6, 7, 8, 8];
 
 /** What is different between the sound programs of the games. */
 export interface SoundProgram {
+  /** The bank bytes of all parts of all chips, which the sound board checks when it starts. */
+  readonly checkedBanks: readonly number[];
   readonly tempo: number;
   /** True for each code from 0 to 63 that the program has something to do for. */
   readonly usedCodes: readonly boolean[];
@@ -87,6 +88,7 @@ export function readSoundProgram(u18: Uint8Array): SoundProgram | undefined {
     return find(code.subarray(start, start + HANDLER_SIZE), pattern) >= 0;
   };
   return {
+    checkedBanks: findChecksumList(u18),
     tempo: code[tempoAt - 1],
     usedCodes: handlers.map(
       (address) => address !== unused && address >= CODE_START && address < CODE_END,

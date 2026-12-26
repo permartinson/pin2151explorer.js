@@ -6,9 +6,17 @@
  * - `several-games`: the files have sound ROMs from more than one game or version.
  * - `unsupported-format`: the file is a U18, but its sound program isn't one that the library knows.
  * - `damaged`: something in the ROM can't be read.
+ * - `invalid-sound`: the samples for a new sound can't be used.
+ * - `no-room`: there isn't enough empty space in the ROM for a new sound.
  */
 export type Pin2151ExplorerErrorCode =
-  "not-a-sound-rom" | "missing-u18" | "several-games" | "unsupported-format" | "damaged";
+  | "not-a-sound-rom"
+  | "missing-u18"
+  | "several-games"
+  | "unsupported-format"
+  | "damaged"
+  | "invalid-sound"
+  | "no-room";
 
 /** An error that the library throws on purpose. */
 export class Pin2151ExplorerError extends Error {

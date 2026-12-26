@@ -48,7 +48,9 @@ export const instrument = [
 
 export function makeRom(game: MadeUpGame): MadeUpRom {
   const u18 = new Uint8Array(SIZE);
-  const u15 = new Uint8Array(SIZE);
+  // The parts start with a checksum and their bank byte, and end with empty space.
+  const u15 = new Uint8Array(SIZE).fill(0xff);
+  U15_BANKS.forEach((bank, part) => (u15[part * PART_SIZE + 1] = bank));
   writeProgram(u18, game.tempo ?? 0x40);
 
   let next = FIRST_FREE;
@@ -59,12 +61,13 @@ export function makeRom(game: MadeUpGame): MadeUpRom {
     return address;
   };
   const addWords = (words: readonly number[]) => add(words.flatMap(word));
-  let nextRecording = 0x4000;
+  let nextRecording = 0x4002;
   const addRecording = (bytes: readonly number[]) => {
     const start = nextRecording;
     u15.set(bytes, start - 0x4000);
-    nextRecording += bytes.length;
-    return [U15_BANKS[0], ...word(start), ...word(nextRecording + 1)];
+    // One byte more, which isn't played.
+    nextRecording += bytes.length + 1;
+    return [U15_BANKS[0], ...word(start), ...word(nextRecording)];
   };
 
   const nothing = add(music(end()));

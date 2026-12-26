@@ -34,13 +34,13 @@ describe("sounds", () => {
   test("are those that the tracks play, without silence, in the order of their addresses", () => {
     const sounds = Array.from({ length: rom.sounds.count }, (_, index) => rom.sounds.info(index));
     expect(sounds.map((info) => info && [info.kind, formatAddress(info.address)])).toEqual([
-      ["speech", "BC:4000"],
-      ["speech", "BC:4066"],
-      ["sampled", "BC:40CA"],
+      ["speech", "BC:4002"],
+      ["speech", "BC:406A"],
+      ["sampled", "BC:40CF"],
     ]);
     // The first effect starts the speech with a command.
     expect(sounds.map((info) => info?.tracks)).toEqual([[0, 1], [0, 1], [0]]);
-    expect(sounds[2]).toMatchObject({ chip: "U15", offset: 0xca, size: 3, sampleRate: 11186 });
+    expect(sounds[2]).toMatchObject({ chip: "U15", offset: 0xcf, size: 3, sampleRate: 11186 });
     expect(rom.sounds.info(3)).toBeNull();
     expect(rom.sounds.get(3)).toBeNull();
   });

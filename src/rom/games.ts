@@ -34,6 +34,19 @@ const games: Readonly<Record<string, Partial<Record<Chip, readonly number[]>>>> 
   "Black Rose": { U18: [0x7d446e7d], U15: [0x10250e96], U14: [0x490bb87f] },
 };
 
+/** The CRC-32 of the sound programs, which stay the same when sounds are replaced. */
+const programs: Readonly<Record<number, string>> = {
+  0xb75c52e5: "Creature from the Black Lagoon",
+  0x72cf2c4a: "Funhouse",
+  0x0caa10ab: "Slugfest",
+  0xfff91345: "Terminator 2: Judgment Day",
+  0x134365b5: "The Addams Family",
+  0x6dc25a79: "Twilight Zone",
+};
+
+/** The name of the game with this sound program, if it is a known one. */
+export const findGameByProgram = (crc: number): string | undefined => programs[crc];
+
 /** The name of the game that a file with this CRC-32 belongs to, if it is a known one. */
 export function findGame(chip: Chip, crc: number): string | undefined {
   return Object.keys(games).find((name) => games[name][chip]?.includes(crc));

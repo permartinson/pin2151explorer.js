@@ -83,6 +83,8 @@ export class Track {
   /** The numbers of the instruments that it uses, in `rom.instruments`. */
   public readonly instruments: readonly number[];
   private knownPlayback: Playback | undefined;
+  /** The revision of the ROM that the playback was made for. */
+  private revision = -1;
 
   /** @internal */
   constructor(
@@ -180,7 +182,10 @@ export class Track {
 
   /** Worked out when something needs it, since it takes a while for long tracks. */
   private get playback(): Playback {
-    this.knownPlayback ??= followTrack(this.ctx, this.reader, this.entry.command);
+    if (!this.knownPlayback || this.revision !== this.ctx.revision) {
+      this.knownPlayback = followTrack(this.ctx, this.reader, this.entry.command);
+      this.revision = this.ctx.revision;
+    }
     return this.knownPlayback;
   }
 

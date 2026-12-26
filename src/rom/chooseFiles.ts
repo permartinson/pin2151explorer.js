@@ -1,8 +1,8 @@
 import { Pin2151ExplorerError } from "../Pin2151ExplorerError.js";
-import { BANK_SIZE, bankOffset, chipBits, chipOfBank, chips } from "./banks.js";
+import { BANK_SIZE, FIXED_SIZE, bankOffset, chipBits, chipOfBank, chips } from "./banks.js";
 import type { Chip } from "./banks.js";
 import { crc32 } from "./crc32.js";
-import { findGame } from "./games.js";
+import { findGame, findGameByProgram } from "./games.js";
 import type { RomFile } from "./RomFile.js";
 import { findChecksumList, isSoundProgram } from "./soundProgram.js";
 
@@ -32,7 +32,8 @@ export function chooseFiles(input: readonly Uint8Array[]): ChosenFiles {
     .map((bytes, inputIndex) => ({ bytes, inputIndex, crc: crc32(bytes) }))
     .filter(({ bytes }) => validSizes.includes(bytes.length));
   const u18 = findU18(candidates);
-  const gameName = findGame("U18", u18.crc);
+  const program = u18.bytes.subarray(u18.bytes.length - FIXED_SIZE);
+  const gameName = findGame("U18", u18.crc) ?? findGameByProgram(crc32(program));
   const banks = findChecksumList(u18.bytes);
   const needed = chips.filter((chip) => banks.some((bank) => chipOfBank(bank) === chip));
 
@@ -68,7 +69,10 @@ function findU18(candidates: readonly Candidate[]): Candidate {
   );
 }
 
-/** Goes by the CRC, and for unknown files by the checksums: at least half of them must be right. */
+/**
+ * Goes by the CRC, and for unknown files by the checksums: at least half of them must be right. If
+ * U18 is unknown, it can be a changed one, so that the other files are known.
+ */
 function findOther(
   candidates: readonly Candidate[],
   chip: Chip,
@@ -79,7 +83,9 @@ function findOther(
   if (known.length > 0) return onlyOne(known);
   const chipBanks = banks.filter((bank) => chipOfBank(bank) === chip);
   const unknown = candidates.filter(({ bytes, crc }) => {
-    if (chips.some((other) => findGame(other, crc) !== undefined)) return false;
+    const isKnown = chips.some((other) => findGame(other, crc) !== undefined);
+    const canBelong = gameName === undefined && findGame(chip, crc) !== undefined;
+    if (isKnown && !canBelong) return false;
     const valid = chipBanks.filter((bank) => isPartValid(bytes, bank));
     return valid.length >= chipBanks.length / 2;
   });

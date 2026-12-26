@@ -56,10 +56,15 @@ export interface Recording {
   readonly bank: number;
   readonly start: number;
   readonly end: number;
+  /** The address in the list bank of the bytes that say where it is. */
+  readonly entry: number;
 }
 
 /** The lists that the tracks are made of. */
 export class RomContext {
+  /** Goes up when something in the ROM changes, so that what was read before can be read again. */
+  public revision = 0;
+
   constructor(
     public readonly banks: Banks,
     public readonly program: SoundProgram,
@@ -164,10 +169,10 @@ export class RomContext {
    * The last byte of a recording is never played, so it isn't included. Some games use a place
    * without a recording for silence.
    */
-  private recordingAt(address: number): Recording {
+  public recordingAt(address: number): Recording {
     const start = this.word(address + 1);
     const end = Math.max(start, this.word(address + 3) - 1);
-    return { bank: this.byte(address), start, end };
+    return { bank: this.byte(address), start, end, entry: address };
   }
 }
 
