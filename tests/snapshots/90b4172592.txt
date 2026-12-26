@@ -160,24 +160,24 @@ U14: 131072 bytes, valid true
 69: 1 tracks: db09af6f1966
 
 # Tracks
-02: music, 1223 notes, 256 sounds, 45.21 s, loop from 39.03: 27287e7020f5
-03: music, 2428 notes, 495 sounds, 80.34 s, loop from 40.17: ddefa86293d0
-04: music, 483 notes, 101 sounds, 19.33 s, loop from 17.39: 5205969a55ce
-05: music, 4815 notes, 1261 sounds, 185.39 s, loop from 139.05: a2c7f0bd891a
-06: music, 4471 notes, 794 sounds, 124.89 s, loop from 63.09: 44f76e07ffd2
-07: music, 80 notes, 111 sounds, 19.78 s, loop from 0.47: 42dc2d529211
-08: music, 2333 notes, 646 sounds, 78.80 s, loop from 41.73: b6ac8574114e
-09: music, 1010 notes, 177 sounds, 18.54 s, loop from 9.28: 998b29a3e752
-0A: music, 11473 notes, 1700 sounds, 211.64 s, loop from 10.82: 43dcc6f239aa
-0B: music, 438 notes, 239 sounds, 43.26 s, loop from 40.17: 0398714c7e44
-0C: music, 1548 notes, 355 sounds, 55.62 s, loop from 15.45: a724d395b700
-0D: music, 4471 notes, 781 sounds, 123.60 s, loop from 61.81: 975975d457d1
-0E: music, 856 notes, 306 sounds, 43.27 s, loop from 39.15: 607f3ccf299e
-0F: music, 168 notes, 121 sounds, 23.18 s, loop from 3.87: fc485d571f70
-10: music, 92 notes, 14 sounds, 60.45 s: 82996ff8ae15
-11: music, 2428 notes, 495 sounds, 80.34 s, loop from 40.17: 34cc684cde6a
-12: music, 483 notes, 101 sounds, 19.33 s, loop from 17.39: b4c472873714
-13: music, 4471 notes, 794 sounds, 124.89 s, loop from 63.09: 3041d3331324
+02: music, 181 notes, 38 sounds, 6.59 s, loop from 0.41: 76e8b1ba5067
+03: music, 1239 notes, 252 sounds, 40.94 s, loop from 0.78: 10877a40f436
+04: music, 429 notes, 91 sounds, 17.48 s, loop from 15.54: bc75677c1779
+05: music, 3613 notes, 946 sounds, 139.05 s, loop from 92.71: f646fecdc27b
+06: music, 4415 notes, 786 sounds, 123.59 s, loop from 61.80: 9b79be25c7c7
+07: music, 30 notes, 22 sounds, 3.71 s, loop from 0.49: 32b2478fb205
+08: music, 1343 notes, 378 sounds, 46.36 s, loop from 9.29: 563b55f997ae
+09: music, 569 notes, 97 sounds, 10.43 s, loop from 1.17: a687534f6363
+0A: music, 11062 notes, 1638 sounds, 203.94 s, loop from 3.12: fddaa93a23aa
+0B: music, 60 notes, 23 sounds, 4.38 s, loop from 1.29: 53b7f7bff499
+0C: music, 1256 notes, 258 sounds, 41.72 s, loop from 1.55: 5a8d6213c5bc
+0D: music, 4415 notes, 773 sounds, 122.31 s, loop from 60.51: d800ffe9d56c
+0E: music, 104 notes, 34 sounds, 4.64 s, loop from 0.52: 1a380e44e04e
+0F: music, 28 notes, 21 sounds, 3.87 s, loop from 1.94: 813149e1a30c
+10: music, 92 notes, 14 sounds, 2.54 s: c03d7ec37fde
+11: music, 1239 notes, 252 sounds, 40.94 s, loop from 0.78: cc991b77e91a
+12: music, 429 notes, 91 sounds, 17.48 s, loop from 15.54: e5932ef44468
+13: music, 4415 notes, 786 sounds, 123.59 s, loop from 61.80: 658dfcdeb825
 14: music, 19462 notes, 2214 sounds, 601.35 s, cut: 03894d05d4a0
 30: speech, 0 notes, 1 sounds, 3.77 s: 18a9a08cf9ff
 31: speech, 0 notes, 1 sounds, 1.36 s: 47d5b5445dfc
@@ -241,7 +241,7 @@ AE: effect, 2 notes, 0 sounds, 0.40 s: 778a3db84451 572e953c3d4b
 AF: effect, 2 notes, 0 sounds, 0.40 s: 4edbcaf9a839 0f4d174be0ea
 B0: effect, 2 notes, 0 sounds, 0.40 s: 1a20b424a312 573d71d6b47e
 B1: effect, 4 notes, 0 sounds, 2.92 s: 43c29f6cb0b0
-B2: effect, 12068 notes, 845 sounds, 427.96 s, loop from 38.67: 51f16b16aadb
+B2: effect, 10990 notes, 770 sounds, 389.73 s, loop from 0.44: a0d5f832d511
 B3: effect, 5 notes, 0 sounds, 2.53 s: f694ce72fa23
 B4: effect, 9 notes, 18 sounds, 1.36 s: 2df14c72d4db
 B5: effect, 16 notes, 3 sounds, 0.24 s: a31756f9a5c2 6eca85bac75e
@@ -257,7 +257,7 @@ BE: effect, 188 notes, 10 sounds, 1.84 s: 2ddc7aae0c76
 BF: effect, 188 notes, 10 sounds, 1.84 s: 794d4be5ec7c
 C0: effect, 188 notes, 10 sounds, 1.84 s: 716649259554
 C1: effect, 2 notes, 0 sounds, 2.14 s: cd66a5ef2ca3
-C2: effect, 2 notes, 0 sounds, 19.34 s: 0219770e6c46
+C2: effect, 2 notes, 0 sounds, 4.10 s: 0eb5ef51692b
 C3: effect, 2 notes, 0 sounds, 2.72 s: 57b61ddba65c
 C4: effect, 6 notes, 1 sounds, 0.82 s: e5e6fd15f031 c95398b7b856
 C5: effect, 6 notes, 1 sounds, 0.58 s: 95cbbb4cf2f2 013a0f5194f2

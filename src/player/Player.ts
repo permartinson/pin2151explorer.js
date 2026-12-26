@@ -3,6 +3,8 @@ import { commandTypes, LIST_BANK } from "../rom/RomContext.js";
 import type { Command, RomContext, VoiceStart } from "../rom/RomContext.js";
 import { registers } from "../synth/registers.js";
 import type { Code, Instruction, InstructionReader } from "../tracks/instructions.js";
+import { walk } from "../tracks/walk.js";
+import type { Visited } from "../tracks/walk.js";
 import { Board } from "./Board.js";
 import { handlers } from "./handlers.js";
 import { Voice } from "./Voice.js";
@@ -40,18 +42,52 @@ export interface NextMusic {
   readonly tick: number;
 }
 
+/** Everything that decides what happens after a moment. */
+export interface PlayerState {
+  readonly time: number;
+  readonly board: string;
+  readonly voices: readonly { readonly voice: Voice; readonly state: string }[];
+}
+
+/**
+ * The state as text. Two moments with the same text go on the same way. A voice that later turned
+ * out to be idle already then doesn't count.
+ */
+export function describe({ time, board, voices }: PlayerState): string {
+  const texts = voices.map(({ voice, state }) =>
+    voice.isIdle && (voice.quietSince ?? Infinity) <= time ? "idle" : state,
+  );
+  return [board, ...texts].join("/");
+}
+
+const placeOf = ({ bank, position }: { bank: number; position: number }) => (bank << 16) | position;
+
+/** Where a voice goes back to over and over because of the instruction, if it does. */
+function returnTarget({ code, operands, next }: Instruction, position: number): number | undefined {
+  const [first, second] = operands;
+  if (code === "jump" && first < position) return first;
+  if (code === "loop-start" && first === 0) return next;
+  return code === "loop-start-at" && second === 0 ? first : undefined;
+}
+
 /** Follows the instructions of a track, as the sound program does when nothing else is played. */
 export class Player {
   public readonly board: Board;
   /** Numbers that the track has sent, as if they came from the game. */
   public readonly commands: number[] = [];
-  /** True if a voice went back to something it had done before, since this was last set to false. */
-  public hasJumpedBack = false;
-  /** The tick when it did. */
-  public jumpTick = 0;
+  /**
+   * True if a voice has come to a place that it goes back to, or could have, since this was last set
+   * to false. The music can only start to repeat then.
+   */
+  public isAtReturnPlace = false;
+  /** The tick when that was. */
+  public returnTick = 0;
   /** The first music that the track has asked for: its command, and the tick when it did. */
   public nextMusic: NextMusic | undefined;
   private voices: Voice[] = [];
+  /** The places that the voices jump back to. */
+  private readonly returnPlaces = new Set<number>();
+  private readonly visited: Visited = new Map();
   private startsOver = false;
   private lastEnd = 0;
 
@@ -64,6 +100,18 @@ export class Player {
 
   public get isPlaying(): boolean {
     return this.commands.length > 0 || this.voices.some(({ isIdle }) => !isIdle);
+  }
+
+  /** How many of the voices never will do anything else than wait. */
+  public get idleCount(): number {
+    return this.voices.filter(({ isIdle }) => isIdle).length;
+  }
+
+  /** Tells that the voices that only have waited since then never will do anything else. */
+  public setIdle(since: number) {
+    for (const voice of this.voices) {
+      if (voice.quietSince !== undefined && voice.quietSince <= since) voice.isIdle = true;
+    }
   }
 
   /** When something was last done, in samples. */
@@ -128,10 +176,13 @@ export class Player {
     return !isIdle;
   }
 
-  public describeState(): string {
-    const { now } = this.board;
-    const voices = this.voices.map((voice) => voice.describeState(now));
-    return [this.board.describeState(), ...voices].join("/");
+  public describeState(): PlayerState {
+    const { board, voices } = this;
+    return {
+      time: board.time,
+      board: board.describeState(),
+      voices: voices.map((voice) => ({ voice, state: voice.describeState(board.now) })),
+    };
   }
 
   private startNext(number: number) {
@@ -221,9 +272,12 @@ export class Player {
 
   public repeatFrom(voice: Voice, position: number) {
     voice.repeatFrom(position);
-    if (voice.isIdle) return;
-    this.hasJumpedBack = true;
-    this.jumpTick = this.board.due;
+    if (!voice.isIdle) this.markPlace();
+  }
+
+  private markPlace() {
+    this.isAtReturnPlace = true;
+    this.returnTick = this.board.due;
   }
 
   public nextInstruction({ bank, position }: Voice): Instruction {
@@ -255,6 +309,7 @@ export class Player {
       handlers.speech(this, voice, []);
       return;
     }
+    if (this.returnPlaces.has(placeOf(voice))) this.markPlace();
     const { code, isMusic, operands, next } = this.nextInstruction(voice);
     // Instructions for effects in the music turn the voice into one.
     if (!isMusic) voice.side = this.board.effects;
@@ -272,6 +327,10 @@ export class Player {
     this.board.spend(NEW_VOICE_TIME);
     const due = this.board.now + 1;
     const start = { bank: LIST_BANK, position, due, lateness: due - first };
+    walk(this.reader, start, this.visited, ({ bank, position, instruction }) => {
+      const target = returnTarget(instruction, position);
+      if (target !== undefined) this.returnPlaces.add(placeOf({ bank, position: target }));
+    });
     return new Voice(this.board[side], channel, start);
   }
 

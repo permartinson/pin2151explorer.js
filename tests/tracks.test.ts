@@ -8,6 +8,7 @@ import {
   effect,
   end,
   endLoop,
+  jump,
   loop,
   makeRom,
   music,
@@ -122,6 +123,25 @@ describe("tracks", () => {
     expect(track.notes[0].pitch).toBe(69);
   });
 
+  test("repeat from where the music does, also if another channel only waits by then", () => {
+    const { loop: part, notes } = musicOf(
+      music(chooseInstrument(), note(A4, 30), loop(0), note(C4, 10), endLoop()),
+      music(rest(5), loop(0), rest(500), endLoop()),
+    );
+    // The first time, the channel still has other settings than later.
+    expect(notes.map(({ pitch }) => pitch)).toEqual([69, 60, 60]);
+    expect(part && part.endTick - part.startTick).toBe(10);
+  });
+
+  test("have an intro that ends where the voices jump back to", () => {
+    const jumpBack = 0x4101 + music(chooseInstrument(), note(A4, 30)).length;
+    const { loop: part, notes } = musicOf(
+      music(chooseInstrument(), note(A4, 30), note(C4, 10), note(C4, 20), jump(jumpBack)),
+    );
+    expect(notes.map(({ pitch }) => pitch)).toEqual([69, 60, 60, 60]);
+    expect(part).toMatchObject({ endTick: (part?.startTick ?? 0) + 30 });
+  });
+
   test("repeat as many times as the loop says", () => {
     const track = musicWith(loop(3), loop(2), note(C4, 5), endLoop(), endLoop(), end());
     expect(track.notes).toHaveLength(6);
@@ -213,8 +233,6 @@ describe("tracks", () => {
         "Track 00, music",
         "Intro:",
         "   0.00  channel 0  A4   0.00 s  (instrument 0, volume 119)",
-        // The channel still has other settings than the next times.
-        "   0.00  channel 0  C4   0.00 s  (instrument 0, volume 119)",
         "   0.00  channel 0  C4   0.00 s  (instrument 0, volume 119)",
         "Loop:",
         "   0.00  channel 0  C4   0.00 s  (instrument 0, volume 119)",

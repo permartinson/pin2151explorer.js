@@ -1,5 +1,5 @@
-import { Player } from "../player/Player.js";
-import type { NextMusic } from "../player/Player.js";
+import { describe, Player } from "../player/Player.js";
+import type { NextMusic, PlayerState } from "../player/Player.js";
 import type { NoteEnd, NoteEvent, RecordingEvent, RegisterWrite } from "../player/events.js";
 import type { Command, RomContext } from "../rom/RomContext.js";
 import { SAMPLE_RATE } from "../time.js";
@@ -35,7 +35,10 @@ export interface Playback {
 
 interface Moment {
   readonly time: number;
+  /** The tick that a voice came there, and the tick that it is. */
   readonly tick: number;
+  readonly now: number;
+  readonly state: PlayerState;
 }
 
 /**
@@ -50,16 +53,23 @@ export function followTrack(
   const player = new Player(ctx, reader);
   const { board } = player;
   player.start(command);
-  const moments = new Map<string, Moment>();
+  const moments: Moment[] = [];
+  let known = new Map<string, Moment>();
+  let idleCount = 0;
   while (player.isPlaying && board.time < MAX_TIME) {
     const isWaiting = !player.playPass();
-    if (!isWaiting || !player.hasJumpedBack) continue;
-    player.hasJumpedBack = false;
-    const state = player.describeState();
-    const moment = { time: board.time, tick: player.jumpTick };
-    const start = moments.get(state);
-    if (start) return cutLoop(player, start, moment);
-    moments.set(state, moment);
+    if (!isWaiting || !player.isAtReturnPlace) continue;
+    player.isAtReturnPlace = false;
+    const { returnTick: tick } = player;
+    moments.push({ time: board.time, tick, now: board.now, state: player.describeState() });
+    const hasNewIdle = player.idleCount !== idleCount;
+    idleCount = player.idleCount;
+    // The old ones can have the same state too, when a voice that was in them turns out to be idle
+    if (hasNewIdle) known = new Map();
+    const loop = findLoop(hasNewIdle ? moments : moments.slice(-1), known);
+    if (!loop) continue;
+    player.setIdle(loop[0].time);
+    return cutLoop(player, ...(findLoop(moments, new Map()) ?? loop));
   }
   const { writes, recordings, notes, noteEnds } = board;
   const end = Math.round(Math.max(player.end, board.recordingEnd));
@@ -70,6 +80,20 @@ export function followTrack(
     isCut: player.isPlaying,
     nextMusic: player.nextMusic,
   };
+}
+
+/** Adds moments to those that are known, up to one with the same state as one of them. */
+function findLoop(
+  moments: readonly Moment[],
+  known: Map<string, Moment>,
+): [from: Moment, to: Moment] | undefined {
+  for (const moment of moments) {
+    const state = describe(moment.state);
+    const same = known.get(state);
+    if (same) return [same, moment];
+    known.set(state, moment);
+  }
+  return undefined;
 }
 
 /** A track that ends with waiting forever in silence doesn't have a loop. */
@@ -87,7 +111,7 @@ function cutLoop({ board, nextMusic }: Player, from: Moment, to: Moment): Playba
     notes: notes.filter(isBeforeEnd),
     noteEnds: noteEnds.filter(isBeforeEnd),
     loop: isHeard ? loop : undefined,
-    loopTicks: isHeard ? { start: from.tick, end: to.tick } : undefined,
+    loopTicks: isHeard ? { start: from.tick, end: from.tick + to.now - from.now } : undefined,
     end,
     isCut: false,
     tickLength,

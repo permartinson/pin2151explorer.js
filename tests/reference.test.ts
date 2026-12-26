@@ -16,10 +16,14 @@ import { chooseFiles } from "../src/rom/chooseFiles.js";
 import { RomContext } from "../src/rom/RomContext.js";
 import { readSoundProgram } from "../src/rom/soundProgram.js";
 import { registers } from "../src/synth/registers.js";
+import { SAMPLE_RATE } from "../src/time.js";
 import { followTrack } from "../src/tracks/followTrack.js";
+import type { Playback } from "../src/tracks/followTrack.js";
 import { InstructionReader } from "../src/tracks/instructions.js";
 import { gameId, games, readFiles, romDir } from "./helpers/roms.js";
 
+/** What was played in the emulator, in samples. */
+const LONGEST = 60 * SAMPLE_RATE;
 const ALL_OPERATORS = 0x78;
 const CONNECTION_MASK = 0x3f;
 const { key, keyCode, connection, multiple } = registers;
@@ -51,6 +55,14 @@ function loadContext(game: string): RomContext {
   return new RomContext(new Banks(data), program);
 }
 
+/** The writes, with the part that repeats as many times as it takes to play for a minute. */
+function playLong({ writes, loop }: Playback): RegisterWrite[] {
+  if (!loop) return [...writes];
+  const repeated = writes.filter(({ time }) => time >= loop.start);
+  const passes = Math.ceil(LONGEST / (loop.end - loop.start));
+  return [...writes, ...Array.from({ length: passes }, () => repeated).flat()];
+}
+
 /** Finds the same number of notes on each channel as in the line from the reference. */
 function describeAs(line: string, notes: readonly string[][]): string {
   const [number, ...channels] = line.split(" ");
@@ -74,7 +86,7 @@ describe("reference", () => {
       const commands = ctx.readCommands();
       const found = lines.map((line) => {
         const command = commands.get(parseInt(line, 16));
-        const writes = command ? followTrack(ctx, reader, command).writes : [];
+        const writes = command ? playLong(followTrack(ctx, reader, command)) : [];
         return describeAs(line, findNotes(writes));
       });
       expect(found).toEqual(lines);
