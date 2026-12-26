@@ -179,7 +179,11 @@ The ROM has no names for the sounds. These are the ones that the tracks play, in
   - `sampleRate` and `duration`: samples per second, and the length in seconds.
   - `tracks`: the numbers of the tracks that play it.
 
-- `rom.sounds.encode(index, samples)`: makes a new sound for the place of the sound at the index, without changing the ROM. `samples` is an `Int16Array` with one channel, `info(index).sampleRate` samples per second, and about as loud as `get(index)`. Returns an `EncodedSound`: a `RomSound` with what the game will play, and also `bytes` and `size`. It can be stored: `new EncodedSound(sound.kind, sound.address, sound.bytes)` makes it again. Speech takes a while: up to as long as it lasts.
+- `rom.sounds.encode(index, samples, options?)`: makes a new sound for the place of the sound at the index, without changing the ROM. `samples` is an `Int16Array` with one channel, `info(index).sampleRate` samples per second, and about as loud as `get(index)`. Returns an `EncodedSound`: a `RomSound` with what the game will play, and also `bytes` and `size`. It can be stored: `new EncodedSound(sound.kind, sound.address, sound.bytes)` makes it again. Speech takes a while: up to as long as it lasts. It also has two options, which both are `true` from the start:
+  - `hideNoise` puts the noise from the encoding at the frequencies where the voice is loud, so that it is heard less. `false` gives as little noise as possible, but it is easier to hear.
+  - `prepareVoice` changes the voice a little first, so that the speech chip can follow it better: the peaks are spread out and the treble is taken down. `false` encodes the sound as it is.
+
+  Try `{ hideNoise: false, prepareVoice: false }` for speech slots with something else than a voice, such as an effect.
 - `rom.sounds.edit(index, sound)`: replaces the sound with one from `encode()`, for all tracks that play it. If it is longer than the old one it is put in empty space, sometimes in another file. Nothing else is moved, and the checksums stay right.
 - `rom.sounds.revert(index)`: puts back the sound that was there when the ROM was loaded. Without an index it puts back all of them.
 

@@ -8,6 +8,7 @@ import type { Recording, RomContext } from "../rom/RomContext.js";
 import type { Uses } from "../tracks/findUses.js";
 import type { TrackCatalog } from "../tracks/TrackCatalog.js";
 import { encode, EncodedSound } from "./EncodedSound.js";
+import type { SpeechOptions } from "./encodeSpeech.js";
 import { RomSound, sampleRates } from "./RomSound.js";
 import type { SoundKind } from "./RomSound.js";
 import { SoundEditor } from "./SoundEditor.js";
@@ -120,10 +121,11 @@ export class Sounds implements Iterable<RomSound | null> {
    * Makes a new sound for the place of the sound at the index, without changing the ROM. The
    * samples have to be mono, with as many per second as `info(index).sampleRate`, and as loud as
    * `get(index)`. The length can be any that there is room for, but most tracks go on as if it was
-   * the same. Speech takes up to as long to encode as it lasts. Throws if the samples can't be
-   * used, or if there isn't room.
+   * the same. Speech takes up to as long to encode as it lasts, and has options for how it is
+   * done, which sampled sounds don't use. Throws if the samples can't be used, or if there isn't
+   * room.
    */
-  public encode(index: number, samples: Int16Array): EncodedSound {
+  public encode(index: number, samples: Int16Array, options?: SpeechOptions): EncodedSound {
     const { kind, address, room } = this.existing(index);
     if (!(samples instanceof Int16Array) || samples.length === 0) {
       throw new Pin2151ExplorerError(
@@ -132,7 +134,7 @@ export class Sounds implements Iterable<RomSound | null> {
       );
     }
     if (samples.length > room * SAMPLES_PER_BYTE[kind]) throw noRoom();
-    return new EncodedSound(kind, address, encode(kind, samples));
+    return new EncodedSound(kind, address, encode(kind, samples, options));
   }
 
   /**

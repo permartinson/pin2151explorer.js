@@ -15,6 +15,12 @@ export interface NoiseWeights {
   readonly weighted: Float64Array;
 }
 
+/** For all noise to count the same. */
+export const NOTHING_HIDDEN: NoiseWeights = {
+  noise: new Float64Array(ORDER),
+  weighted: new Float64Array(ORDER),
+};
+
 /**
  * Noise at the frequencies where a voice is strong is hidden by it. This finds a filter for each
  * part of the samples that takes away the frequencies of the voice, so that what is left of the

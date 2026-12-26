@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { EncodedSound, Pin2151Explorer, Pin2151ExplorerError } from "../src/Pin2151Explorer.js";
 import type { Rom } from "../src/Pin2151Explorer.js";
+import type { SpeechOptions } from "../src/Pin2151Explorer.js";
 import { prepareSpeech } from "../src/sounds/prepareSpeech.js";
 import { balance, command, effect, end, makeRom, playSample } from "./helpers/madeUpRom.js";
 import type { MadeUpRom } from "./helpers/madeUpRom.js";
@@ -190,6 +191,22 @@ describe("encoding", () => {
     const wrong = energyOf(wanted.map((value, i) => value - sound.samples[i]));
     // The noise is 16 dB below the sound.
     expect(10 * Math.log10(energyOf(wanted) / wrong)).toBeGreaterThan(16);
+  });
+
+  test("can leave out the changes that are made for a voice", () => {
+    const samples = voice(0.5);
+    const { sounds } = load();
+    const noiseOf = (options: SpeechOptions) => {
+      const played = sounds.encode(SPEECH, samples, options).samples;
+      return samples.reduce((sum, value, i) => sum + (value - played[i]) ** 2, 0);
+    };
+    const hidden = noiseOf({ prepareVoice: false });
+    expect(noiseOf({ hideNoise: false, prepareVoice: false })).toBeLessThan(0.9 * hidden);
+    // The prepared voice has the same frequencies, but at other times.
+    expect(noiseOf({ hideNoise: false })).toBeGreaterThan(2 * hidden);
+
+    const { bytes } = sounds.encode(SPEECH, samples, { hideNoise: true, prepareVoice: true });
+    expect(bytes).toEqual(sounds.encode(SPEECH, samples).bytes);
   });
 
   test("tells what is wrong", () => {

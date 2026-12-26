@@ -12,6 +12,7 @@ export type { ChangedFile, GameInfo } from "./rom/Rom.js";
 export type { RomChecksum, RomFile } from "./rom/RomFile.js";
 export { EncodedSound } from "./sounds/EncodedSound.js";
 export { RomSound } from "./sounds/RomSound.js";
+export type { SpeechOptions } from "./sounds/encodeSpeech.js";
 export type { SoundKind } from "./sounds/RomSound.js";
 export type { SoundInfo, Sounds } from "./sounds/Sounds.js";
 export { SAMPLE_RATE } from "./time.js";

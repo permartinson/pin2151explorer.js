@@ -1,5 +1,5 @@
 import { leak, move, nextHistory, nextStep, STEP_START } from "./decodeSpeech.js";
-import { findNoiseWeights, HOP, ORDER } from "./hideNoise.js";
+import { findNoiseWeights, HOP, NOTHING_HIDDEN, ORDER } from "./hideNoise.js";
 import type { NoiseWeights } from "./hideNoise.js";
 import { prepareSpeech } from "./prepareSpeech.js";
 import { FILTER_FREQUENCY, filterSteps, unfilterSpeech } from "./speechFilter.js";
@@ -21,6 +21,20 @@ const RINGING_LENGTH = 60;
 /** From 16 bits to the 10 bits of the chip. */
 const SCALE = 1 / 64;
 const LOW_PASS_SIZE = 50;
+
+/** How speech is encoded. Both are on if nothing else is said, which is best for most voices. */
+export interface SpeechOptions {
+  /**
+   * Puts the noise from the encoding at the frequencies where the voice is loud, so that it is
+   * heard less. Without it there is as little noise as possible, but it is easier to hear.
+   */
+  readonly hideNoise?: boolean;
+  /**
+   * Changes the voice a little first, so that the chip can follow it better: the peaks are spread
+   * out and the treble is taken down. Without it the sound is encoded as it is.
+   */
+  readonly prepareVoice?: boolean;
+}
 
 /** The state of the chip and of the filter for each way, and how wrong it has been so far. */
 class Ways {
@@ -54,16 +68,17 @@ class Ways {
 /**
  * Encodes speech for the chip HC55536, one bit for each sample. A bit changes everything after it,
  * so this follows many ways at a time, and keeps those that are closest to the samples. It compares
- * what is heard after the filter on the sound board, which hides most of the noise, and puts what is
- * left where the voice hides it. This is variant 3 of those that were compared by listening: without
- * `prepareSpeech` it is variant 2, and with a weight of 0 for all noise variant 1.
+ * what is heard after the filter on the sound board, which hides most of the noise.
  */
-export function encodeSpeech(samples: Int16Array, sampleRate: number): Uint8Array {
+export function encodeSpeech(
+  samples: Int16Array,
+  sampleRate: number,
+  { hideNoise = true, prepareVoice = true }: SpeechOptions = {},
+): Uint8Array {
   const size = Math.ceil(samples.length / 8);
-  const voice = lowPass(prepareSpeech(samples, sampleRate), FILTER_FREQUENCY / sampleRate).map(
-    (value) => value * SCALE,
-  );
-  const weights = findNoiseWeights(voice);
+  const input = prepareVoice ? prepareSpeech(samples, sampleRate) : Float64Array.from(samples);
+  const voice = lowPass(input, FILTER_FREQUENCY / sampleRate).map((value) => value * SCALE);
+  const weights = hideNoise ? findNoiseWeights(voice) : [NOTHING_HIDDEN];
   const target = unfilterSpeech(voice, sampleRate);
   const bits = findBits(target, weights, 8 * size, filterSteps(sampleRate));
   const bytes = new Uint8Array(size);
