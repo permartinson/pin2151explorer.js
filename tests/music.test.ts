@@ -51,8 +51,12 @@ const old = (pitch: number) => ({
   9: music(loop(0), waitingMusic(1, 0), rest(100), tellGame(7), rest(100), endLoop()),
 });
 
-const makeFiles = (empty: readonly (readonly [number, number])[] = [[0xc000, 0xd000]]) =>
+const makeFiles = (
+  empty: readonly (readonly [number, number])[] = [[0xc000, 0xd000]],
+  hasNestedCalls = true,
+) =>
   makeRom({
+    hasNestedCalls,
     commands: [
       [1, 0],
       [1, 1],
@@ -265,7 +269,24 @@ describe("the space that new music takes", () => {
     expect(sizeOf([60, 65, 60, 67]) - one).toBeLessThan(2 * 8 * 3);
   });
 
-  test("never changes what is played", () => {
+  test("never has a call inside a call if the game can't come back from it", () => {
+    // Loops with the same notes in two keys, and the notes after them too.
+    const row = [8, 6, 10, 8, 8, 3, 9, 1, 1, 3, 4, 0, 0, 10];
+    const pass = [-10, ...row];
+    const inKey = (key: number) =>
+      [...pass, ...pass, ...pass, 0, ...row, 0].map((pitch, i) => play(10 * i, key + pitch));
+    const channels = [inKey(63), inKey(60)];
+    const files = makeFiles(undefined, false);
+    const track = replace({ duration: 610 * TICK, channels, instruments }, files);
+    for (const [channel, key] of [63, 60].entries()) {
+      const notes = track.notes.filter((other) => other.channel === channel).slice(0, 61);
+      expect(notes.map(({ pitch }) => pitch)).toEqual(
+        inKey(key).map((event) => ("pitch" in event ? event.pitch : 0)),
+      );
+    }
+  });
+
+  test.each([true, false])("never changes what is played, with calls in calls: %s", (nested) => {
     let state = 1;
     const random = (limit: number) => {
       state = (Math.imul(state, 1103515245) + 12345) & 0x7fffffff;
@@ -287,7 +308,10 @@ describe("the space that new music takes", () => {
         return events.slice(0, 60);
       });
       const loopStartTime = 10 * random(30) * TICK;
-      const track = replace({ duration: 600 * TICK, loopStartTime, channels, instruments });
+      const track = replace(
+        { duration: 600 * TICK, loopStartTime, channels, instruments },
+        makeFiles(undefined, nested),
+      );
       channels.forEach((events, channel) => {
         const notes = track.notes.filter((other) => other.channel === channel).slice(0, 60);
         const loudness = ({ volume }: { volume: number }) => volume - notes[0].volume;

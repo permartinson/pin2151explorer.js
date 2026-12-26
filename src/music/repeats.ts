@@ -135,6 +135,8 @@ class Packer {
       savedBy: (size, count, shifted) =>
         count * size - (count * CALL_SIZE + shifted * SHIFT_SIZE + size + RETURN_SIZE),
       isAllowed: (list, tokens) =>
+        // Loops that are in another key now aren't used by anything.
+        levels[list] >= 0 &&
         !isWaiting(list, tokens) &&
         levels[list] + 1 + Math.max(...tokens.map((token) => heights[token])) <= maxCalls,
       onChosen: (tokens, places) => {

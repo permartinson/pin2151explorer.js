@@ -59,7 +59,11 @@ class OwnerFinder {
         }
       }
     }
-    return { ownAddresses: this.ownAddresses(), mostCalls: this.mostCalls };
+    const { mostCalls } = this;
+    return {
+      ownAddresses: this.ownAddresses(),
+      mostCalls: this.ctx.program.hasNestedCalls ? mostCalls : Math.min(mostCalls, 1),
+    };
   }
 
   private ownAddresses(): Map<number, number[]> {

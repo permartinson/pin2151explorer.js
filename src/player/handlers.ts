@@ -255,7 +255,8 @@ const flowHandlers = {
     loop.passes--;
     voice.position = loop.position;
   },
-  call: (_, voice, [position]) => {
+  call: ({ board }, voice, [position]) => {
+    if (!board.ctx.program.hasNestedCalls) voice.calls.pop();
     voice.calls.push(voice.position);
     voice.position = position;
     // The program stops completely here.

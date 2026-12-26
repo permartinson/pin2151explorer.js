@@ -288,7 +288,7 @@ C3: effect, 4 notes, 0 sounds, 1.17 s: 9dbe2ac804bc
 C4: effect, 4 notes, 0 sounds, 1.84 s: d0fe0cf5207d
 C6: speech, 0 notes, 1 sounds, 0.49 s: f9caac993640 8545e27935f5
 C7: speech, 0 notes, 1 sounds, 0.81 s: b3ae2307dd46 3ea8c96fac42
-C8: effect, 338 notes, 1 sounds, 3.60 s: 83b1a5e89bba
+C8: effect, 338 notes, 1 sounds, 3.70 s: da307cbce960
 C9: effect, 0 notes, 61 sounds, 5.27 s: b7682c90fad7
 CA: effect, 392 notes, 0 sounds, 2.84 s: 0214b845c751
 CB: effect, 192 notes, 0 sounds, 2.63 s: d23fe1a12ed9

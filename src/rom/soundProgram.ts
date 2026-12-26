@@ -29,6 +29,8 @@ const patterns = {
   fixedGlideStep: [0xc6, 0x07, 0x4f, 0xe3],
   // ANDB #7; TFR A,B: the wrong way, when the channel should be put in A before the last step
   wrongLastStep: [0xc4, 0x07, 0x1f, 0x89],
+  // CMPA #8; BEQ: the program stops if a channel is inside 8 calls
+  tooManyCalls: [0x81, 0x08, 0x27],
   // LDB #5; MUL or LDA #5; MUL: the number of a sample is multiplied by the size of its entry
   sampleNumber: [0x86, 0x05, 0x3d],
 } as const;
@@ -47,6 +49,11 @@ export interface SoundProgram {
   readonly hasFixedGlideStep: boolean;
   /** True if the last step of a fade is by mistake made on another channel. */
   readonly hasWrongLastStep: boolean;
+  /**
+   * True if a channel remembers where it was for each call that it is inside. Otherwise it only
+   * remembers the last one, so that a call inside a call loses the way back.
+   */
+  readonly hasNestedCalls: boolean;
   /** True if samples are asked for by their number, and false if by their place in the table. */
   readonly hasSampleNumbers: boolean;
   /** From the number of a note in a track to semitones. */
@@ -99,6 +106,7 @@ export function readSoundProgram(u18: Uint8Array): SoundProgram | undefined {
     ),
     hasFixedGlideStep: has(0x1f, patterns.fixedGlideStep),
     hasWrongLastStep: has(0x2f, patterns.wrongLastStep),
+    hasNestedCalls: has(0x13, patterns.tooManyCalls),
     hasSampleNumbers: has(0x08, patterns.sampleNumber),
     semitones: code.slice(notesAt, notesAt + NOTE_COUNT),
     keyCode: (semitone) => code[keyCodesAt + semitone] ?? 0,

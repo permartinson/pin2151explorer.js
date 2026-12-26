@@ -160,6 +160,28 @@ describe("tracks", () => {
     expect(instruments).toEqual([0, 1, 2]);
   });
 
+  test("lose the way back from a call inside a call in some games", () => {
+    // The first part starts at 4101, and the second, which calls it, comes after it.
+    const inner = music(note(C4, 5), returnFromCall());
+    const outer = music(chooseInstrument(), call(0x4101), returnFromCall(), note(C4 + 3, 5), end());
+    const pitchesOf = (hasNestedCalls: boolean) =>
+      load({
+        commands: [[1, 0]],
+        music: [
+          {
+            0: [...inner, ...outer],
+            1: music(call(0x4101 + inner.length), note(C4 + 2, 5), end()),
+          },
+        ],
+        hasNestedCalls,
+      })
+        .get(0)
+        ?.notes.filter(({ channel }) => channel === 1)
+        .map(({ pitch }) => pitch);
+    expect(pitchesOf(true)).toEqual([60, 61]);
+    expect(pitchesOf(false)).toEqual([60, 62]);
+  });
+
   test("tell how long and how loud the sounds are", () => {
     const track = load({
       commands: [[4, 0]],

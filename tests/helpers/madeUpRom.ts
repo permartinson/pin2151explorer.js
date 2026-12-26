@@ -28,6 +28,8 @@ export interface MadeUpGame {
   readonly samples?: readonly (readonly number[])[];
   readonly phrases?: readonly (readonly number[])[];
   readonly tempo?: number;
+  /** False for a program where a call inside a call loses the way back. */
+  readonly hasNestedCalls?: boolean;
   /** Addresses from C000 with nothing in them. They must not be where the tables are. */
   readonly empty?: readonly (readonly [start: number, end: number])[];
 }
@@ -53,7 +55,7 @@ export function makeRom(game: MadeUpGame): MadeUpRom {
   // The parts start with a checksum and their bank byte, and end with empty space.
   const u15 = new Uint8Array(SIZE).fill(0xff);
   U15_BANKS.forEach((bank, part) => (u15[part * PART_SIZE + 1] = bank));
-  writeProgram(u18, game.tempo ?? 0x40);
+  writeProgram(u18, game);
   for (const [start, end] of game.empty ?? []) u18.fill(0xff, start + FIXED, end + FIXED);
 
   let next = FIRST_FREE;
@@ -116,7 +118,7 @@ export function makeRom(game: MadeUpGame): MadeUpRom {
 }
 
 /** Only the few instructions of a sound program that the library looks for, and its tables. */
-function writeProgram(u18: Uint8Array, tempo: number) {
+function writeProgram(u18: Uint8Array, { tempo = 0x40, hasNestedCalls = true }: MadeUpGame) {
   const set = (address: number, bytes: readonly number[]) => u18.set(bytes, address + FIXED);
   const tables = { checksums: 0xd000, notes: 0xd100, keyCodes: 0xd200, volumes: 0xd300 };
   const handlers = 0xd400;
@@ -146,6 +148,7 @@ function writeProgram(u18: Uint8Array, tempo: number) {
   set(0xdd30, [0x8e, ...word(tables.volumes), 0xa6, 0x8b, 0x97, 0x31]);
   set(0xdd40, [0x86, tempo, 0x97, 0x38, 0x97, 0x3a]);
   set(handlerOf(0x08), [0x86, 0x05, 0x3d]);
+  if (hasNestedCalls) set(handlerOf(0x13), [0x81, 0x08, 0x27]);
 }
 
 /** Makes the sum of each part and its bank byte 0, as in a real game. */

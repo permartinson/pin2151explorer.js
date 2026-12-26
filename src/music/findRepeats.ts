@@ -43,8 +43,7 @@ export function findRepeats(lists: readonly (readonly number[])[], options: Opti
   let best = 0;
   for (const row of text.findCandidates()) {
     if (row.saved < best * LEAST_OF_BEST) break;
-    const tokens = text.tokensOf(row, row.starts[0]);
-    const free = text.freePlaces(row, (list) => isAllowed(list, tokens));
+    const free = text.freePlaces(row, isAllowed);
     const found = text.chooseKey(row, free);
     const shifted = found.places.filter(({ shift }) => shift !== 0).length;
     const actual = savedBy(text.sizeOf(row), found.places.length, shifted);
@@ -103,13 +102,15 @@ class Text {
   }
 
   /** The places in a row that nothing has taken, and that don't overlap. */
-  public freePlaces({ length, starts }: Row, isAllowed: (list: number) => boolean): number[] {
+  public freePlaces(row: Row, isAllowed: Options["isAllowed"]): number[] {
+    const { length, starts } = row;
     const free: number[] = [];
     for (const start of [...starts].sort((a, b) => a - b)) {
       const last = at(free, -1);
       if (last !== undefined && start < last + length) continue;
       if (this.isTaken.subarray(start, start + length).includes(1)) continue;
-      if (isAllowed(this.listOf[start])) free.push(start);
+      // In another key the tokens can be others, with other things inside them.
+      if (isAllowed(this.listOf[start], this.tokensOf(row, start))) free.push(start);
     }
     return free;
   }

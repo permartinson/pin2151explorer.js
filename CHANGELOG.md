@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - `track.instruments` and the `tracks` of the sounds and the instruments left out some that are used, in four of the games.
 - When U18 had been changed, unchanged files for U15 and U14 weren't found.
+- In Funhouse, a sound effect was played wrong. Its sound program only remembers one place to go back to on each channel, so a part that is played from another part loses the way back.
 
 ## [0.2.0] - 2026-12-25
 
