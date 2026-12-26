@@ -34,6 +34,12 @@ const quietCodes: ReadonlySet<Code> = new Set([
   "place-for-waiting-command",
 ]);
 
+/** Music that a track starts when it is done. */
+export interface NextMusic {
+  readonly number: number;
+  readonly tick: number;
+}
+
 /** Follows the instructions of a track, as the sound program does when nothing else is played. */
 export class Player {
   public readonly board: Board;
@@ -41,6 +47,10 @@ export class Player {
   public readonly commands: number[] = [];
   /** True if a voice went back to something it had done before, since this was last set to false. */
   public hasJumpedBack = false;
+  /** The tick when it did. */
+  public jumpTick = 0;
+  /** The first music that the track has asked for: its command, and the tick when it did. */
+  public nextMusic: NextMusic | undefined;
   private voices: Voice[] = [];
   private startsOver = false;
   private lastEnd = 0;
@@ -99,7 +109,7 @@ export class Player {
    */
   public playPass(): boolean {
     const { board } = this;
-    for (const number of this.commands.splice(0)) this.start(this.ctx.readCommand(number));
+    for (const number of this.commands.splice(0)) this.startNext(number);
     this.startsOver = false;
     let isIdle = true;
     // A voice can add another after itself, and the loop then comes to it too.
@@ -124,6 +134,14 @@ export class Player {
     return [this.board.describeState(), ...voices].join("/");
   }
 
+  private startNext(number: number) {
+    const command = this.ctx.readCommand(number);
+    if (command.type === commandTypes.music || command.type === commandTypes.waitingMusic) {
+      this.nextMusic ??= { number, tick: this.board.due };
+    }
+    this.start(command);
+  }
+
   public startMusic(number: number) {
     const { board } = this;
     const { music } = board;
@@ -138,7 +156,10 @@ export class Player {
     board.write(registers.test, LFO_RESET);
     board.write(registers.test, 0);
 
-    const voices = this.ctx.musicVoices(number).map((start) => this.makeVoice(start, "music"));
+    const first = board.now + 1;
+    const voices = this.ctx
+      .musicVoices(number)
+      .map((start) => this.makeVoice(start, "music", first));
     const old = this.voices.filter(({ side, isSpeech }) => side === music && !isSpeech);
     this.replace(old, voices);
     board.sampleVolumes.music = 0;
@@ -151,8 +172,9 @@ export class Player {
   public startEffect(number: number) {
     const { board } = this;
     const { effects } = board;
+    const first = board.now + 1;
     for (const start of this.ctx.effectVoices(number)) {
-      const voice = this.makeVoice(start, "effects");
+      const voice = this.makeVoice(start, "effects", first);
       const { channel, isSampled } = voice;
       const isReplaced = (other: Voice) =>
         isSampled ? other.isSampled : other.channel === channel;
@@ -199,7 +221,9 @@ export class Player {
 
   public repeatFrom(voice: Voice, position: number) {
     voice.repeatFrom(position);
-    if (!voice.isIdle) this.hasJumpedBack = true;
+    if (voice.isIdle) return;
+    this.hasJumpedBack = true;
+    this.jumpTick = this.board.due;
   }
 
   public nextInstruction({ bank, position }: Voice): Instruction {
@@ -210,7 +234,7 @@ export class Player {
     voice.isWaiting = false;
     let left = MAX_INSTRUCTIONS;
     while (!voice.isWaiting && !voice.isStopped) {
-      this.board.due = voice.due;
+      this.board.due = voice.due - voice.lateness;
       const isDone = undefinedIfDamaged(() => {
         this.step(voice);
         return true;
@@ -239,10 +263,16 @@ export class Player {
     handlers[code](this, voice, operands);
   }
 
-  private makeVoice({ channel, position }: VoiceStart, side: "music" | "effects"): Voice {
+  /** `first` is the tick that the first voice starts at. */
+  private makeVoice(
+    { channel, position }: VoiceStart,
+    side: "music" | "effects",
+    first: number,
+  ): Voice {
     this.board.spend(NEW_VOICE_TIME);
     const due = this.board.now + 1;
-    return new Voice(this.board[side], channel, { bank: LIST_BANK, position, due });
+    const start = { bank: LIST_BANK, position, due, lateness: due - first };
+    return new Voice(this.board[side], channel, start);
   }
 
   /** The new voices take the places of the old, because the order decides what is done first. */

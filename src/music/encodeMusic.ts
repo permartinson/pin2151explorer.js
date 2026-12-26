@@ -10,7 +10,7 @@ import { invalidMusic } from "./NewMusic.js";
 import type { NewMusic } from "./NewMusic.js";
 import type { OriginalMusic } from "./OriginalMusic.js";
 import { pack } from "./repeats.js";
-import { TimeGrid } from "./TimeGrid.js";
+import { START_DELAY, TimeGrid } from "./TimeGrid.js";
 import type { MusicPart } from "./TimeGrid.js";
 import { Voices } from "./voices.js";
 import { joinEvents, writeChannel } from "./writeChannel.js";
@@ -20,8 +20,11 @@ import { placeSounds, writeSounds } from "./writeSounds.js";
 
 const YM_CHANNELS = 8;
 const FOREVER = 0;
-/** How many ticks two times can differ and still be meant to be the same. */
-const CLOSE = 2;
+/**
+ * How many seconds two times can differ and still be meant to be the same. The times of a track are
+ * those of when the sound program gets to something, which is a little after the tick.
+ */
+const CLOSE = 0.03;
 /** In ticks. Short, so that the library soon sees that the channel does nothing more. */
 const SILENCE = 20;
 
@@ -38,11 +41,12 @@ export const channelLabel = (channel: number) => `channel ${channel}`;
 
 /** Writes the music in the game's format. The last channel comes first, as in the games. */
 export function encodeMusic(
-  music: NewMusic,
+  wholeMusic: NewMusic,
   original: OriginalMusic,
   { ctx, game, romInstruments, mostCalls, idOfSound }: MusicContext,
 ): Block[] {
   const { program } = ctx;
+  const music = withoutOther(wholeMusic, original);
   const kept = keptChannels(music);
   const grid = makeGrid(music, original);
   const voices = new Voices(music.instruments, romInstruments);
@@ -76,6 +80,25 @@ export function encodeMusic(
   return [...blocks, ...partBlocks, silence("rest", codes.rest), silence("wait", codes.wait)];
 }
 
+/** Leaves out what comes after the place where the old music starts other music, if it does. */
+function withoutOther(music: NewMusic, original: OriginalMusic): NewMusic {
+  const { startsOther, end, tickDuration } = original;
+  // With channels from the old music, the times are those of the old track.
+  const delay = keptChannels(music).size > 0 ? START_DELAY : 0;
+  const ownDuration = (end + delay) * tickDuration;
+  if (!startsOther || music.duration < ownDuration) return music;
+  const isOwn = ({ time }: { readonly time: number }) => time < ownDuration;
+  const { channels, sounds = [], writes = [] } = music;
+  return {
+    ...music,
+    duration: ownDuration,
+    loopStartTime: undefined,
+    channels: channels.map((events) => events.filter(isOwn)),
+    sounds: sounds.filter(isOwn),
+    writes: writes.filter(isOwn),
+  };
+}
+
 /**
  * The channels that aren't written again. The last one is also kept if others are, except when it
  * needs new settings for the tremolo and the vibrato.
@@ -87,16 +110,15 @@ export function keptChannels({ keptChannels = [], writes = [] }: NewMusic): Set<
 
 function makeGrid(music: NewMusic, { tickDuration, loop, end }: OriginalMusic): TimeGrid {
   if (keptChannels(music).size === 0) return new TimeGrid(music, tickDuration);
-  const exact = new TimeGrid(music, tickDuration, { loopStart: loop?.start, end });
   const { duration, loopStartTime } = music;
   const isSame = (time: number | undefined, tick: number | undefined) =>
     time === undefined || tick === undefined
       ? time === tick
-      : Math.abs(exact.toTicks(time) - tick) <= CLOSE;
+      : Math.abs(time - (tick + START_DELAY) * tickDuration) <= CLOSE;
   if (!isSame(duration, end) || !isSame(loopStartTime, loop?.start)) {
     throw invalidMusic("Channels can only be kept if the duration and the loop are the same.");
   }
-  return exact;
+  return new TimeGrid(music, tickDuration, { loopStart: loop?.start, end });
 }
 
 /** Starts the loop of a channel as early as possible. It still takes as long. */

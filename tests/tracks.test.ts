@@ -4,6 +4,7 @@ import type { Track } from "../src/Pin2151Explorer.js";
 import {
   call,
   chooseInstrument,
+  command,
   effect,
   end,
   endLoop,
@@ -59,6 +60,43 @@ describe("tracks", () => {
     expect([...tracks].map(({ isDeferred }) => isDeferred)).toEqual([false, true, false, false]);
     expect(tracks.get(0)).toBeNull();
     expect(tracks.get(2)?.notes).toEqual(tracks.get(1)?.notes);
+  });
+
+  test("tell which ticks things are meant for, the same in all channels", () => {
+    const voice = music(chooseInstrument(), loop(0), note(C4, 20), endLoop());
+    const track = load({
+      commands: [[1, 0]],
+      music: [{ 0: voice, 7: voice, 8: music(loop(0), playSample(0, 20), endLoop()) }],
+      samples: [[1, 2, 3]],
+    }).get(0);
+    const { writes = [], sounds = [], tickDuration = 0, loop: part, notes = [] } = track ?? {};
+    const isStart = ({ register, value }: { register: number; value: number }) =>
+      register === 8 && value > 8;
+    const starts = writes.filter(isStart);
+    expect(starts.map(({ value }) => value & 7).slice(0, 4)).toEqual([7, 0, 7, 0]);
+    expect(starts.map(({ tick }) => tick).slice(0, 4)).toEqual([1, 1, 21, 21]);
+    expect(sounds.map(({ tick }) => tick).slice(0, 2)).toEqual([1, 21]);
+    expect(tickDuration).toBeCloseTo(640 / 55930);
+    expect(starts[0].tick * tickDuration).toBeCloseTo(notes[0].time, 1);
+    expect(part && part.endTick - part.startTick).toBe(20);
+  });
+
+  test("tell which music they start when they are done", () => {
+    const tracks = load({
+      commands: [
+        [1, 0],
+        [1, 1],
+      ],
+      music: [
+        { 0: music(chooseInstrument(), note(C4, 50), command(1), end()) },
+        { 0: music(chooseInstrument(), note(A4, 20), end()) },
+      ],
+    });
+    const { notes = [], nextTrack } = tracks.get(0) ?? {};
+    expect(notes.map(({ pitch }) => pitch)).toEqual([60, 69]);
+    expect(nextTrack?.number).toBe(1);
+    expect(nextTrack?.time).toBeCloseTo(notes[1].time, 1);
+    expect(tracks.get(1)?.nextTrack).toBeUndefined();
   });
 
   test("have notes with their time and pitch", () => {

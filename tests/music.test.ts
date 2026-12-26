@@ -6,6 +6,7 @@ import { joinFades } from "../src/music/fades.js";
 import { waitStep } from "../src/music/Step.js";
 import {
   call,
+  command,
   chooseInstrument,
   effect,
   end,
@@ -191,6 +192,42 @@ describe("new music", () => {
     expect(track.sounds.map(({ volume }) => volume)).toEqual([200, 255]);
     expect(ticksOf(track.sounds)).toEqual([0, 30]);
     expect(track.sounds[1].duration).toBeLessThan(track.sounds[0].duration);
+  });
+
+  test("has the same volume of the sampled sounds each time through the loop", () => {
+    const { loop: part, sounds } = replace(
+      song([], 100, {
+        loopStartTime: 50 * TICK,
+        sounds: [
+          { time: 0, sound: 0, volume: 200 },
+          { time: 20 * TICK, sound: null },
+          { time: 50 * TICK, sound: 0, volume: 150 },
+        ],
+      }),
+    );
+    expect(part && part.endTick - part.startTick).toBe(50);
+    expect(sounds.map(({ volume }) => volume).slice(0, 2)).toEqual([200, 150]);
+    expect(new Set(sounds.slice(1).map(({ volume }) => volume))).toEqual(new Set([150]));
+  });
+
+  test("still starts the other music that the old one does", () => {
+    const files = makeRom({
+      commands: [
+        [1, 0],
+        [1, 1],
+      ],
+      music: [
+        { 0: music(chooseInstrument(), note(C4, 100), end()), 9: music(wait(100), command(1)) },
+        { 0: music(chooseInstrument(), note(C4 + 8, 20), end()) },
+      ],
+      empty: [[0xc000, 0xd000]],
+    });
+    const { nextTrack } = trackOf(load(files));
+    const { duration } = trackOf(load(files));
+    const track = replace(song([play(0, 50), play(50, 52), play(150, 54)], duration / TICK), files);
+    expect(track.nextTrack).toEqual(nextTrack);
+    // The last note would be in the other music.
+    expect(pitches(track)).toEqual([50, 52, 66]);
   });
 
   test("keeps the places that the game waits for", () => {

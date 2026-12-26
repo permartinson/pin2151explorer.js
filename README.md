@@ -118,12 +118,14 @@ The game asks the sound board for a track by its number. A track is a small prog
 - `track.number`: `formatTrackNumber(number)` gives it as text, for example `0A`.
 - `track.kind`: `"music"`, `"effect"` or `"speech"`.
 - `track.isDeferred`: `true` for music that waits for a good place in the music that is played before it starts.
+- `track.nextTrack`: `number` and `time` for music that starts other music when it is done, or `undefined`. The other music is then a part of this track too.
 - `track.duration`: the length in seconds, with the intro and one time through the part that repeats.
-- `track.loop`: `startTime` and `endTime` of the part that repeats until something stops it, or `undefined` if the track ends. What comes before is the intro.
+- `track.loop`: `startTime` and `endTime` of the part that repeats until something stops it, or `undefined` if the track ends. What comes before is the intro. `startTick` and `endTick` are the same in ticks.
 - `track.isCut`: `true` for the few tracks that go on for more than 10 minutes without repeating. The rest of them is left out.
 - `track.notes`: the notes on the YM2151 in the order they start. Each has `time` and `duration` in seconds, `channel` (0 to 7), `pitch` (in semitones, where 60 is middle C, and with decimals), `instrument` (its number in `rom.instruments`), `volume` (0 to 127), and `isTied` (`true` if it continues from the note before without a new attack).
 - `track.sounds`: the sampled sounds and the speech in the order they start. Each has `time`, `kind`, `sound` (its index in `rom.sounds`), `address`, `duration` in seconds until it ends or something stops it, and `volume` when it starts (0 to 255).
 - `track.writes`: everything that the track writes to the registers of the YM2151, with `time`, `register` and `value`. It has what the notes don't tell, such as a volume that changes during a note, for programs that turn the music into another format.
+- `track.tickDuration`: the length in seconds of a tick, which is what the sound program counts time in. Everything in `writes` and `sounds` also has its `tick`. The sound program is always a little late, and later in some channels than in others, so for the exact rhythm of the music `tick * tickDuration` is better than `time`.
 - `track.instruments`: the numbers of the instruments that it uses.
 - `track.room`: about how many bytes new music can take. It gets smaller when other music takes some of the empty space, and is 0 for effects and speech, which can't be replaced.
 - `track.isEdited`: `true` after `rom.tracks.edit()`, until `revert()`.
@@ -154,9 +156,9 @@ Loop:
 - `sounds`: the sampled sounds, each with `time`, `sound` (its index in `rom.sounds`, or `null` to stop the one before) and `volume` (0 to 255).
 - `writes`: changes of the tremolo and the vibrato, each with `time`, `register` (0x18, 0x19 or 0x1B) and `value`.
 - `stepDuration`: the length of the shortest regular step, for example a row in a tracker. The sound board counts time in ticks of about 2 ms. If each step is as many ticks, much more of the music is the same and only has to be stored once.
-- `keptChannels`: the channels that stay as they are in the ROM, where 8 has the sampled sounds. They take no more space than before. The duration and the loop must then be the same as those of the old music.
+- `keptChannels`: the channels that stay as they are in the ROM, where 8 has the sampled sounds. They take no more space than before. The duration and the loop must then be the same as those of the old music, and the times are best as `tick * tickDuration` from the old track.
 
-The game waits for some places in the music, for example to go on to other music. They are kept from the old music, at the same distances from its start and its end.
+The game waits for some places in the music, for example to go on to other music. They are kept from the old music, at the same distances from its start and its end. If the old music starts other music when it is done (see `track.nextTrack`), the new music does so at the same moment, and what comes after that in it is left out.
 
 There is little empty space in the ROMs, so what comes again is stored once, also in another key. If all of the music in the six games is replaced by the same notes, piece by piece, nine of ten have room. If only one channel is replaced there has always been room. All music shares the empty space, so not everything can be replaced at the same time.
 

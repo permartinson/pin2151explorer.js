@@ -196,7 +196,7 @@ export class Board {
   /** Everything that decides what happens next. Two moments with the same text go on the same way. */
   public describeState(): string {
     const { music, effects, tempo, musicTempo, takenChannels, takenSamples, waiting } = this;
-    const timeLeft = (end: number) => Math.max(0, end - this.clock);
+    const timeLeft = (end: number) => Math.max(0, Math.round(end - this.clock));
     return [
       music.describeState(),
       effects.describeState(),
@@ -206,7 +206,8 @@ export class Board {
       this.noteLengths.join(),
       timeLeft(this.sampleEnd),
       timeLeft(this.speechEnd),
-      this.tickEnd - this.clock,
+      // Without what comes from counting with decimals
+      Math.round(this.tickEnd - this.clock),
     ].join("/");
   }
 
@@ -220,7 +221,7 @@ export class Board {
   }
 
   /** A new tempo is used from the next tick. */
-  private get tickLength(): number {
+  public get tickLength(): number {
     return (this.tempo || INTERRUPTS_WITHOUT_TEMPO) * SAMPLES_PER_INTERRUPT;
   }
 

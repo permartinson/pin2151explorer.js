@@ -1,4 +1,5 @@
 import { Player } from "../player/Player.js";
+import type { NextMusic } from "../player/Player.js";
 import type { NoteEnd, NoteEvent, RecordingEvent, RegisterWrite } from "../player/events.js";
 import type { Command, RomContext } from "../rom/RomContext.js";
 import { SAMPLE_RATE } from "../time.js";
@@ -8,7 +9,7 @@ import type { InstructionReader } from "./instructions.js";
 const MAX_MINUTES = 10;
 const MAX_TIME = MAX_MINUTES * 60 * SAMPLE_RATE;
 
-/** From `start` up to `end`, in samples. */
+/** From `start` up to `end`. */
 export interface TimeRange {
   readonly start: number;
   readonly end: number;
@@ -22,10 +23,19 @@ export interface Playback {
   readonly noteEnds: readonly NoteEnd[];
   /** The part that repeats until something stops it. */
   readonly loop: TimeRange | undefined;
+  /** The same in ticks. */
+  readonly loopTicks: TimeRange | undefined;
   /** When the track ends, or gets to the end of the loop. */
   readonly end: number;
   /** True if it neither ended nor came to a loop, and was stopped after 10 minutes. */
   readonly isCut: boolean;
+  readonly tickLength: number;
+  readonly nextMusic: NextMusic | undefined;
+}
+
+interface Moment {
+  readonly time: number;
+  readonly tick: number;
 }
 
 /**
@@ -40,25 +50,32 @@ export function followTrack(
   const player = new Player(ctx, reader);
   const { board } = player;
   player.start(command);
-  const moments = new Map<string, number>();
+  const moments = new Map<string, Moment>();
   while (player.isPlaying && board.time < MAX_TIME) {
     const isWaiting = !player.playPass();
     if (!isWaiting || !player.hasJumpedBack) continue;
     player.hasJumpedBack = false;
     const state = player.describeState();
+    const moment = { time: board.time, tick: player.jumpTick };
     const start = moments.get(state);
-    if (start !== undefined) return cutLoop(board, { start, end: board.time });
-    moments.set(state, board.time);
+    if (start) return cutLoop(player, start, moment);
+    moments.set(state, moment);
   }
   const { writes, recordings, notes, noteEnds } = board;
   const end = Math.round(Math.max(player.end, board.recordingEnd));
-  return { writes, recordings, notes, noteEnds, loop: undefined, end, isCut: player.isPlaying };
+  return {
+    ...{ writes, recordings, notes, noteEnds, end, tickLength: board.tickLength },
+    loop: undefined,
+    loopTicks: undefined,
+    isCut: player.isPlaying,
+    nextMusic: player.nextMusic,
+  };
 }
 
-type Events = Pick<Playback, "writes" | "recordings" | "notes" | "noteEnds">;
-
 /** A track that ends with waiting forever in silence doesn't have a loop. */
-function cutLoop({ writes, recordings, notes, noteEnds }: Events, loop: TimeRange): Playback {
+function cutLoop({ board, nextMusic }: Player, from: Moment, to: Moment): Playback {
+  const loop = { start: from.time, end: to.time };
+  const { writes, recordings, notes, noteEnds, tickLength } = board;
   const isInLoop = ({ time }: { time: number }) => time >= loop.start && time < loop.end;
   const isHeard =
     notes.some(isInLoop) || recordings.some((event) => isInLoop(event) && "recording" in event);
@@ -70,7 +87,10 @@ function cutLoop({ writes, recordings, notes, noteEnds }: Events, loop: TimeRang
     notes: notes.filter(isBeforeEnd),
     noteEnds: noteEnds.filter(isBeforeEnd),
     loop: isHeard ? loop : undefined,
+    loopTicks: isHeard ? { start: from.tick, end: to.tick } : undefined,
     end,
     isCut: false,
+    tickLength,
+    nextMusic,
   };
 }

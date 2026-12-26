@@ -16,6 +16,7 @@ export type { SoundKind } from "./sounds/RomSound.js";
 export type { SoundInfo, Sounds } from "./sounds/Sounds.js";
 export { SAMPLE_RATE } from "./time.js";
 export type {
+  NextTrack,
   Track,
   TrackAudioOptions,
   TrackLoop,

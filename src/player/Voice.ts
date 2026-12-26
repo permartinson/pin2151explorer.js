@@ -27,6 +27,11 @@ export class Voice {
   public position: number;
   /** When it has something to do again, in ticks. */
   public due: number;
+  /**
+   * The sound program needs some time to start each voice, so the last ones are always some ticks
+   * after the first. This is how many.
+   */
+  public readonly lateness: number;
   /** True if it lets the other voices go on now, even if it has more to do in this tick. */
   public isWaiting = false;
   public readonly calls: number[] = [];
@@ -44,12 +49,13 @@ export class Voice {
   constructor(
     public side: Side,
     public readonly channel: number,
-    start: { bank: number; position: number; due: number },
+    start: { bank: number; position: number; due: number; lateness?: number },
     public readonly isSpeech = false,
   ) {
     this.bank = start.bank;
     this.position = start.position;
     this.due = start.due;
+    this.lateness = start.lateness ?? 0;
   }
 
   /** The bit for the channel, in the numbers that tell which channels the effects have taken. */

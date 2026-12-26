@@ -44,6 +44,8 @@ export interface TrackSound {
   readonly duration: number;
   /** How loud it is when it starts, from 0 to 255. Speech is always 255. */
   readonly volume: number;
+  /** The tick that it was meant for. See `track.tickDuration`. */
+  readonly tick: number;
 }
 
 /** A number that the track writes to a register of the YM2151. */
@@ -54,12 +56,24 @@ export interface TrackWrite {
   readonly register: number;
   /** 0 to 255. */
   readonly value: number;
+  /** The tick that it was meant for. See `track.tickDuration`. */
+  readonly tick: number;
 }
 
 /** The part of a track that repeats until something stops it. In seconds. */
 export interface TrackLoop {
   readonly startTime: number;
   readonly endTime: number;
+  /** The same in ticks. See `track.tickDuration`. */
+  readonly startTick: number;
+  readonly endTick: number;
+}
+
+/** The music that a track starts when it is done. */
+export interface NextTrack {
+  readonly number: number;
+  /** In seconds from the start of the track. */
+  readonly time: number;
 }
 
 export interface TrackAudioOptions {
@@ -127,8 +141,29 @@ export class Track {
 
   /** The part that repeats, or undefined if the track ends. What comes before is the intro. */
   public get loop(): TrackLoop | undefined {
-    const { loop } = this.playback;
-    return loop && { startTime: toSeconds(loop.start), endTime: toSeconds(loop.end) };
+    const { loop, loopTicks } = this.playback;
+    if (!loop || !loopTicks) return undefined;
+    return {
+      ...{ startTime: toSeconds(loop.start), endTime: toSeconds(loop.end) },
+      ...{ startTick: loopTicks.start, endTick: loopTicks.end },
+    };
+  }
+
+  /**
+   * The music that the track starts, if it does. That music is then a part of the track here, but
+   * it is stored on its own, so it isn't replaced together with this.
+   */
+  public get nextTrack(): NextTrack | undefined {
+    const { nextMusic, tickLength } = this.playback;
+    return nextMusic && { number: nextMusic.number, time: toSeconds(nextMusic.tick * tickLength) };
+  }
+
+  /**
+   * The length in seconds of a tick, which is what the sound program counts time in. It is often a
+   * little late, so the times of what happens differ a little from their ticks.
+   */
+  public get tickDuration(): number {
+    return toSeconds(this.playback.tickLength);
   }
 
   /** True if the track goes on for more than 10 minutes without repeating. The rest is left out. */
@@ -169,10 +204,11 @@ export class Track {
    * in the order they are done.
    */
   public get writes(): TrackWrite[] {
-    return this.playback.writes.map(({ time, register, value }) => ({
+    return this.playback.writes.map(({ time, register, value, tick }) => ({
       time: toSeconds(time),
       register,
       value,
+      tick,
     }));
   }
 
@@ -229,6 +265,7 @@ export class Track {
         address: info.address,
         duration: Math.min(info.duration, longest),
         volume: kind === "speech" ? FULL_VOLUME : volume,
+        tick: event.tick,
       },
     ];
   }

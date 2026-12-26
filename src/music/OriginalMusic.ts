@@ -6,6 +6,7 @@ import { commandTypes, LIST_BANK } from "../rom/RomContext.js";
 import type { RomContext } from "../rom/RomContext.js";
 import { SAMPLE_RATE } from "../time.js";
 import { START_DELAY } from "./TimeGrid.js";
+import type { MusicPart } from "./TimeGrid.js";
 import { followTrack } from "../tracks/followTrack.js";
 import type { Code, Instruction, InstructionReader } from "../tracks/instructions.js";
 
@@ -44,6 +45,8 @@ export interface OriginalMusic {
   /** Where the part that repeats starts, in ticks. It ends at `end`. */
   readonly loop: { readonly start: number } | undefined;
   readonly end: number;
+  /** True if it starts other music at its end. */
+  readonly startsOther: boolean;
   readonly marks: readonly Mark[];
 }
 
@@ -57,19 +60,27 @@ export function readOriginal(
   const steps = undefinedIfDamaged(() => readControl(ctx, reader, position)) ?? [];
   const tempos = steps.filter(({ code }) => code === "set-tempo");
   const tempo = at(tempos, -1)?.bytes[1] ?? ctx.program.tempo;
-  const { loop, end } = followTrack(ctx, reader, { type: commandTypes.music, value: number });
+  const command = { type: commandTypes.music, value: number };
+  const { loopTicks, end, nextMusic } = followTrack(ctx, reader, command);
   const samplesPerTick = (tempo || 0x100) * SAMPLES_PER_INTERRUPT;
-  const toTick = (time: number) => Math.round(time / samplesPerTick) - START_DELAY;
-  const endTick = Math.max(1, toTick(end));
+  const ticks = loopTicks ?? { start: undefined, end: Math.round(end / samplesPerTick) };
+  // The music that it starts at its end isn't a part of it.
+  const range = nextMusic ? { start: undefined, end: nextMusic.tick } : ticks;
+  const own: MusicPart = {
+    loopStart: range.start && Math.max(0, range.start - START_DELAY),
+    end: Math.max(1, range.end - START_DELAY),
+  };
   return {
     tempo,
     setsTempo: tempos.length > 0,
     tickDuration: samplesPerTick / SAMPLE_RATE,
-    loop: loop && { start: Math.min(endTick - 1, Math.max(0, toTick(loop.start))) },
-    end: endTick,
+    loop: own.loopStart === undefined ? undefined : { start: Math.min(own.end - 1, own.loopStart) },
+    end: own.end,
+    startsOther: nextMusic !== undefined,
     // What comes when the loop ends is the start of it, one more time.
     marks: steps.filter(
-      ({ code, tick }) => markCodes.has(code) && (loop ? tick < endTick : tick <= endTick),
+      ({ code, tick }) =>
+        markCodes.has(code) && (own.loopStart === undefined ? tick <= own.end : tick < own.end),
     ),
   };
 }

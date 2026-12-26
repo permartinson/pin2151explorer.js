@@ -34,7 +34,6 @@ export function writeSounds(
   };
   for (const [tick, { sound, volume: wanted = FULL_SAMPLE_VOLUME }] of sounds) {
     if (tick >= end) break;
-    if (tick < loopStart) volumeInLoop = findVolume(wanted, program);
     steps.push(
       sound === null
         ? { ...waitStep(tick), action: { type: "stop-sample" } }
@@ -44,6 +43,7 @@ export function writeSounds(
             action: { type: "sample", id: idOf(sound) },
           },
     );
+    if (tick < loopStart) volumeInLoop = volume;
   }
   const inLoop = steps.filter(({ tick }) => tick >= loopStart);
   if (inLoop.length > 0) inLoop.push({ ...waitStep(end), changes: setVolume(volumeInLoop) });
