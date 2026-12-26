@@ -28,6 +28,8 @@ export interface MadeUpGame {
   readonly samples?: readonly (readonly number[])[];
   readonly phrases?: readonly (readonly number[])[];
   readonly tempo?: number;
+  /** Addresses from C000 with nothing in them. They must not be where the tables are. */
+  readonly empty?: readonly (readonly [start: number, end: number])[];
 }
 
 export interface MadeUpRom {
@@ -52,6 +54,7 @@ export function makeRom(game: MadeUpGame): MadeUpRom {
   const u15 = new Uint8Array(SIZE).fill(0xff);
   U15_BANKS.forEach((bank, part) => (u15[part * PART_SIZE + 1] = bank));
   writeProgram(u18, game.tempo ?? 0x40);
+  for (const [start, end] of game.empty ?? []) u18.fill(0xff, start + FIXED, end + FIXED);
 
   let next = FIRST_FREE;
   const add = (bytes: readonly number[]) => {
@@ -173,5 +176,9 @@ export const playSample = (number: number, length: number) => [0x08, number, ...
 export const phrase = (number: number) => [0x34, number];
 export const command = (number: number) => [0x33, number];
 export const jump = (address: number) => [0x32, ...word(address)];
+export const wait = (length: number) => [0x1b, ...word(length)];
+export const returnFromCall = () => [0x14];
+export const waitingMusic = (place: number, variant: number) => [0x10, place, variant];
+export const tellGame = (value: number) => [0x23, value];
 export const call = (address: number) => [0x13, ...word(address)];
 export const end = () => [0x3d];

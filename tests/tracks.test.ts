@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { Pin2151Explorer } from "../src/Pin2151Explorer.js";
 import type { Track } from "../src/Pin2151Explorer.js";
 import {
+  call,
   chooseInstrument,
   effect,
   end,
@@ -12,6 +13,7 @@ import {
   note,
   playSample,
   rest,
+  returnFromCall,
   tiedNote,
 } from "./helpers/madeUpRom.js";
 import type { MadeUpGame } from "./helpers/madeUpRom.js";
@@ -25,8 +27,11 @@ function load(game: MadeUpGame) {
 }
 
 function musicWith(...instructions: number[][]): Track {
-  const voice = music(chooseInstrument(), ...instructions);
-  const track = load({ commands: [[1, 0]], music: [{ 0: voice }] }).get(0);
+  return musicOf(music(chooseInstrument(), ...instructions));
+}
+
+function musicOf(...voices: number[][]): Track {
+  const track = load({ commands: [[1, 0]], music: [Object.fromEntries(voices.entries())] }).get(0);
   if (!track) throw new Error("There is no track.");
   return track;
 }
@@ -104,6 +109,17 @@ describe("tracks", () => {
       ["sampled", 0],
       ["sampled", 1],
     ]);
+  });
+
+  test("tell which instruments they use, also after a return without a call", () => {
+    // The first voice starts at 4101, and the second calls the end of it.
+    const inside = 0x4101 + music(chooseInstrument()).length;
+    const { instruments, notes } = musicOf(
+      music(chooseInstrument(), note(C4, 5), returnFromCall(), chooseInstrument(1), end()),
+      music(call(inside), chooseInstrument(2), note(C4, 5), end()),
+    );
+    expect(notes).toHaveLength(3);
+    expect(instruments).toEqual([0, 1, 2]);
   });
 
   test("tell how long and how loud the sounds are", () => {

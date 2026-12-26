@@ -58,6 +58,11 @@ export class SoundEditor {
     return this.edits.has(index);
   }
 
+  /** The empty space that sounds have been put in, or that music can use. */
+  public get emptySpace(): readonly Space[] {
+    return this.free;
+  }
+
   /** The most bytes that a new sound can take. */
   public roomFor(index: number): number {
     const largest = this.spacesFor(index).reduce((most, space) => Math.max(most, sizeOf(space)), 0);
@@ -86,12 +91,20 @@ export class SoundEditor {
 
   /** The sound's own place first, and then the smallest of the others, with U18 before the rest. */
   private spacesFor(index: number): Space[] {
-    const taken = [...this.edits].flatMap(([other, { place }]) => (other === index ? [] : [place]));
+    const others = [...this.edits].flatMap(([other, { place }]) =>
+      other === index ? [] : [place],
+    );
+    const taken = [...others, ...this.changes.takenByOthers("sounds")];
     const free = this.free.flatMap((space) => subtract(space, taken));
     const own = this.ownSpace(index);
     if (!own) return [];
-    // U18 has the lists, so it changes anyway when a sound is moved.
-    const rank = ({ chip }: Space) => (chip === "U18" ? 0 : chip === own.chip ? 1 : 2);
+    // U18 has the lists, so it changes anyway when a sound is moved. New music can only be put
+    // next to the lists, so that space is taken last.
+    const lists = bankOffset(LIST_BANK, this.sizeOfFile("U18"));
+    const rank = ({ chip, start }: Space) => {
+      if (chip === "U18") return partOf(start) === lists ? 3 : 0;
+      return chip === own.chip ? 1 : 2;
+    };
     free.sort((a, b) => rank(a) - rank(b) || sizeOf(a) - sizeOf(b));
     const after = free.find(({ chip, start }) => chip === own.chip && start === own.end);
     return [{ ...own, end: after?.end ?? own.end }, ...free];
@@ -131,6 +144,7 @@ export class SoundEditor {
 
   private apply(): void {
     this.changes.apply(
+      "sounds",
       [...this.edits].flatMap(([index, { place, bytes }]) => {
         const { kind, recording, entries } = this.sounds[index];
         const { chip, start } = place;

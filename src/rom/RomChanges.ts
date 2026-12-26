@@ -1,6 +1,7 @@
 import type { Chip } from "./banks.js";
 import { BANK_SIZE } from "./banks.js";
 import { partOf } from "./FreeSpace.js";
+import type { Space } from "./FreeSpace.js";
 
 /** New bytes for a place in a file, which must be in one part. */
 export interface Patch {
@@ -9,14 +10,20 @@ export interface Patch {
   readonly bytes: ArrayLike<number>;
 }
 
+/** What can be changed without the others. */
+export type ChangeKind = "sounds" | "music";
+
 /** Changes the loaded files, and can always go back to how they were. */
 export class RomChanges {
   private readonly originals = new Map<Chip, Uint8Array>();
+  private readonly patches = new Map<ChangeKind, readonly Patch[]>();
 
   constructor(private readonly files: ReadonlyMap<Chip, Uint8Array>) {}
 
-  /** Replaces all changes that were made before with these. */
-  public apply(patches: readonly Patch[]): void {
+  /** Replaces all changes of the kind that were made before with these. */
+  public apply(kind: ChangeKind, newPatches: readonly Patch[]): void {
+    this.patches.set(kind, newPatches);
+    const patches = [...this.patches.values()].flat();
     for (const [chip, original] of this.originals) this.files.get(chip)?.set(original);
     const changedParts = new Map<string, { chip: Chip; part: number }>();
     for (const { chip, position, bytes } of patches) {
@@ -26,6 +33,18 @@ export class RomChanges {
       changedParts.set(`${chip} ${part}`, { chip, part });
     }
     for (const { chip, part } of changedParts.values()) this.keepSum(chip, part);
+  }
+
+  /** The places that the changes of the other kind take. */
+  public takenByOthers(kind: ChangeKind): Space[] {
+    return [...this.patches]
+      .filter(([other]) => other !== kind)
+      .flatMap(([, patches]) => patches)
+      .map(({ chip, position, bytes }) => ({
+        chip,
+        start: position,
+        end: position + bytes.length,
+      }));
   }
 
   /** The chips with a file that isn't as it was when it was loaded. */

@@ -1,4 +1,5 @@
 import { Instruments } from "../instruments/Instruments.js";
+import { MusicEditor } from "../music/MusicEditor.js";
 import { Pin2151ExplorerError } from "../Pin2151ExplorerError.js";
 import { Sounds } from "../sounds/Sounds.js";
 import { TrackCatalog } from "../tracks/TrackCatalog.js";
@@ -61,7 +62,12 @@ export class Rom {
     this.changes = new RomChanges(data);
     this.sounds = new Sounds(ctx, catalog, this.changes);
     this.instruments = new Instruments(ctx, catalog);
-    this.tracks = new Tracks(ctx, catalog, this.sounds);
+    this.tracks = new Tracks(
+      ctx,
+      catalog,
+      this.sounds,
+      new MusicEditor(ctx, this.changes, this.sounds, this.instruments),
+    );
   }
 
   /**
@@ -88,7 +94,7 @@ export class Rom {
     return this.files.reduce((sum, { size }) => sum + size, 0);
   }
 
-  /** The files to save after `rom.sounds.edit()`. Empty if nothing has changed. */
+  /** The files to save after `rom.sounds.edit()` and `rom.tracks.edit()`. Empty if nothing has changed. */
   public get changedFiles(): ChangedFile[] {
     const changed = this.changes.changedChips;
     return this.files

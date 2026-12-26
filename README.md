@@ -65,6 +65,26 @@ rom.sounds.edit(index, sound);
 for (const { chip, bytes } of rom.changedFiles) writeFileSync(`${chip}.rom`, bytes);
 ```
 
+Replace a piece of music. This one has two notes, and starts over after a second:
+
+```javascript
+const number = 1;
+const music = rom.tracks.encode(number, {
+  duration: 1,
+  loopStartTime: 0,
+  channels: [
+    [
+      { type: "note", time: 0, pitch: 60, instrument: 0, volume: 127 },
+      { type: "note", time: 0.5, pitch: 67, instrument: 0, volume: 100 },
+      { type: "off", time: 0.9 },
+    ],
+  ],
+  instruments: [rom.instruments.get(rom.instruments.numbers[0]).bytes],
+});
+console.log(music.size, rom.tracks.get(number).room);
+rom.tracks.edit(number, music);
+```
+
 A minute of music takes about three seconds to play to a WAV file. In a browser that is best done in a web worker.
 
 ## API
@@ -79,7 +99,7 @@ A minute of music takes about three seconds to play to a WAV file. In a browser 
 - `rom.files`: the sound ROMs, starting with U18. Each has `chip` (`"U18"`, `"U15"` or `"U14"`), `inputIndex` (its position in the array you loaded), `size` and `checksum`, with `isValid` and `invalidParts` (where each part of 32 kB with a wrong checksum starts).
 - `rom.missing`: the chips that the game also has, but that weren't among the files, for example `["U15"]`. Everything else can be used without them.
 - `rom.size`: the size of all files in bytes.
-- `rom.changedFiles`: the files to save after `rom.sounds.edit()`, each with `inputIndex`, `chip` and `bytes`. Empty if nothing has changed. The files that you loaded are never changed.
+- `rom.changedFiles`: the files to save after `rom.sounds.edit()` or `rom.tracks.edit()`, each with `inputIndex`, `chip` and `bytes`. Empty if nothing has changed. The files that you loaded are never changed.
 - `rom.tracks`, `rom.sounds` and `rom.instruments`: see below.
 
 ### `rom.tracks`
@@ -89,6 +109,9 @@ The game asks the sound board for a track by its number. A track is a small prog
 - `rom.tracks.count` and `rom.tracks.numbers`: how many tracks there are, and their numbers. Most games skip many numbers. The speech often has numbers from 7A00.
 - `rom.tracks.get(number)`: the `Track` with the number, or `null`. `rom.tracks` can also be used in a `for...of` loop.
 - `rom.tracks.toText()`: all tracks as text.
+- `rom.tracks.encode(number, music)`: writes new music in the game's format, without changing the ROM. Returns an `EncodedMusic` with its `size` in bytes. See [New music](#new-music).
+- `rom.tracks.edit(number, music)`: replaces the music with some from `encode()`, for all numbers that play the same music. No other music is moved, and the checksums stay right.
+- `rom.tracks.revert(number)`: puts back the music that was there when the ROM was loaded. Without a number it puts back all of it.
 
 ### `Track`
 
@@ -102,6 +125,8 @@ The game asks the sound board for a track by its number. A track is a small prog
 - `track.sounds`: the sampled sounds and the speech in the order they start. Each has `time`, `kind`, `sound` (its index in `rom.sounds`), `address`, `duration` in seconds until it ends or something stops it, and `volume` when it starts (0 to 255).
 - `track.writes`: everything that the track writes to the registers of the YM2151, with `time`, `register` and `value`. It has what the notes don't tell, such as a volume that changes during a note, for programs that turn the music into another format.
 - `track.instruments`: the numbers of the instruments that it uses.
+- `track.room`: about how many bytes new music can take. It gets smaller when other music takes some of the empty space, and is 0 for effects and speech, which can't be replaced.
+- `track.isEdited`: `true` after `rom.tracks.edit()`, until `revert()`.
 - `track.toWav(options?)`: a complete WAV file as a `Uint8Array`, with everything mixed: mono, 16 bits, 55930 samples per second. `{ loops: 3 }` plays the part that repeats three times. `{ loopPoints: true }` marks the last of them, for programs that can repeat it. Use two or more loops for that, because the notes from the intro can be heard a little into the first.
 - `track.toSamples(options?)`: the same as an `Int16Array`.
 - `track.toText()`: the track as text. Times are in seconds:
@@ -115,6 +140,25 @@ Loop:
    1.12  channel 0  C4   0.55 s  (instrument 0, volume 119)
    2.22  back to 1.12
 ```
+
+### New music
+
+`rom.tracks.encode()` takes an object with all times in seconds:
+
+- `duration`: the length, up to 10 minutes. `loopStartTime` is where the part that repeats starts. Without it the music ends.
+- `channels`: up to 8, each an array of events in the order of time:
+  - `{ type: "note", time, pitch, instrument, volume }`: a note with a new attack. `pitch` is in semitones from 13 to 108, where 60 is middle C, and can have decimals. `instrument` is an index in `instruments`, and `volume` goes from 0 to 127, where 127 is as loud as the instrument is by itself.
+  - `{ type: "change", time, pitch, instrument, volume }`: changes the note without a new attack. What you leave out stays.
+  - `{ type: "off", time }`: lets go of the note.
+- `instruments`: the 26 bytes of each instrument, as `bytes` in `rom.instruments`. It takes least space if they are like those in the game.
+- `sounds`: the sampled sounds, each with `time`, `sound` (its index in `rom.sounds`, or `null` to stop the one before) and `volume` (0 to 255).
+- `writes`: changes of the tremolo and the vibrato, each with `time`, `register` (0x18, 0x19 or 0x1B) and `value`.
+- `stepDuration`: the length of the shortest regular step, for example a row in a tracker. The sound board counts time in ticks of about 2 ms. If each step is as many ticks, much more of the music is the same and only has to be stored once.
+- `keptChannels`: the channels that stay as they are in the ROM, where 8 has the sampled sounds. They take no more space than before. The duration and the loop must then be the same as those of the old music.
+
+The game waits for some places in the music, for example to go on to other music. They are kept from the old music, at the same distances from its start and its end.
+
+There is little empty space in the ROMs, so what comes again is stored once, also in another key. If all of the music in the six games is replaced by the same notes, piece by piece, nine of ten have room. If only one channel is replaced there has always been room. All music shares the empty space, so not everything can be replaced at the same time.
 
 ### `rom.sounds`
 
@@ -166,7 +210,8 @@ When something can't be done the library throws a `Pin2151ExplorerError`. It is 
 | `unsupported-format` | The sound program in U18 isn't one that the library knows. |
 | `damaged` | The lists in U18 can't be read, or there is no sound to replace at the index. |
 | `invalid-sound` | The samples for a new sound can't be used. |
-| `no-room` | There isn't enough empty space in the ROM for a new sound. |
+| `invalid-music` | Something in the new music can't be used, or there is no music with the number. |
+| `no-room` | There isn't enough empty space in the ROM for a new sound or new music. |
 
 A sound ROM with the wrong checksum is loaded anyway. `checksum.isValid` is then `false`. If only a few bytes are wrong, almost everything sounds as it should.
 

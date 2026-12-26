@@ -210,6 +210,7 @@ export class Player {
     voice.isWaiting = false;
     let left = MAX_INSTRUCTIONS;
     while (!voice.isWaiting && !voice.isStopped) {
+      this.board.due = voice.due;
       const isDone = undefinedIfDamaged(() => {
         this.step(voice);
         return true;

@@ -16,6 +16,9 @@ const MARGIN = 16;
 /** Each part starts with a byte for the checksum and its bank byte. */
 const FIRST = 2;
 
+/** The last bytes of the program say where it starts, and what comes before them is its own. */
+const VECTORS_SIZE = 0x20;
+
 /** The last byte of a part is left as it is, since it is a checksum in most parts. */
 export const endOfPart = (position: number) => partOf(position) + BANK_SIZE - 1;
 
@@ -33,13 +36,33 @@ export function findFreeSpace(
   const spaces: Space[] = [];
   const size = chip === "U18" ? bytes.length - FIXED_SIZE : bytes.length;
   for (let part = 0; part < size; part += BANK_SIZE) {
-    const limit = Math.min(size, endOfPart(part));
-    for (let position = part + FIRST; position < limit; position++) {
-      const start = position;
-      while (position < limit && bytes[position] === EMPTY && !isSound(position)) position++;
-      if (position - start < MIN_SIZE) continue;
-      spaces.push({ chip, start: isSound(start - 1) ? start : start + MARGIN, end: position });
-    }
+    const range = { chip, start: part + FIRST, end: Math.min(size, endOfPart(part)) };
+    spaces.push(...findEmptyRows(range, bytes, isSound));
+  }
+  return spaces;
+}
+
+/**
+ * The empty space before and after the sound program. Tracks can be there, since the processor
+ * always sees it, but not sounds.
+ */
+export function findSpaceForTracks(u18: Uint8Array): Space[] {
+  const start = u18.length - FIXED_SIZE;
+  const range = { chip: "U18" as const, start, end: u18.length - VECTORS_SIZE };
+  return findEmptyRows(range, u18, () => false);
+}
+
+function findEmptyRows(
+  { chip, start: from, end: limit }: Space,
+  bytes: Uint8Array,
+  isSound: (position: number) => boolean,
+): Space[] {
+  const spaces: Space[] = [];
+  for (let position = from; position < limit; position++) {
+    const start = position;
+    while (position < limit && bytes[position] === EMPTY && !isSound(position)) position++;
+    if (position - start < MIN_SIZE) continue;
+    spaces.push({ chip, start: isSound(start - 1) ? start : start + MARGIN, end: position });
   }
   return spaces;
 }

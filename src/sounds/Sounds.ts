@@ -1,6 +1,8 @@
+import { at } from "../at.js";
 import { Pin2151ExplorerError, undefinedIfDamaged } from "../Pin2151ExplorerError.js";
 import { chipOfBank } from "../rom/banks.js";
 import type { Chip } from "../rom/banks.js";
+import type { Space } from "../rom/FreeSpace.js";
 import type { RomChanges } from "../rom/RomChanges.js";
 import type { Recording, RomContext } from "../rom/RomContext.js";
 import type { Uses } from "../tracks/findUses.js";
@@ -156,6 +158,17 @@ export class Sounds implements Iterable<RomSound | null> {
   /** @internal The index of a recording, or -1 if it isn't a sound. */
   public indexOf(kind: SoundKind, recording: Recording): number {
     return this.indexes.get(keyOf(kind, recording)) ?? -1;
+  }
+
+  /** @internal The address of what tells where a sampled sound is. Undefined for speech. */
+  public sampledEntry(index: number): number | undefined {
+    const sound = at(this.known, index);
+    return sound?.kind === "sampled" ? sound.entries[0] : undefined;
+  }
+
+  /** @internal The empty space in the files, as it was when they were loaded. */
+  public get emptySpace(): readonly Space[] {
+    return this.editor.emptySpace;
   }
 
   /** Where the sound is now. */

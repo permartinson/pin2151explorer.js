@@ -16,7 +16,7 @@ U14: 131072 bytes, valid true
 9: speech 7D:983D, 1005 bytes, 1 tracks from 7A02: bf2633cb5fe4
 10: speech 7D:9C2B, 3452 bytes, 1 tracks from 7A13: 1530222ca394
 11: speech 7D:A9A8, 5418 bytes, 1 tracks from 7A01: e1f9a629bc07
-12: sampled 7E:4002, 7729 bytes, 21 tracks from 06: 6272822d1c92
+12: sampled 7E:4002, 7729 bytes, 31 tracks from 02: 6272822d1c92
 13: speech 7E:5E34, 2152 bytes, 1 tracks from 7A00: e490a753dca9
 14: speech 7E:669D, 5022 bytes, 1 tracks from 7A07: 89cbfa04216b
 15: speech 7E:7A3C, 3342 bytes, 1 tracks from 7A08: 81012df0f655
@@ -25,11 +25,11 @@ U14: 131072 bytes, valid true
 18: speech 7E:95D5, 3422 bytes, 1 tracks from 7A09: a873ed4ba840
 19: speech 7E:A334, 2968 bytes, 1 tracks from 7A0C: 43f87f2f3bf0
 20: speech 7E:AECD, 1812 bytes, 1 tracks from 7A40: 016ca40ca859
-21: sampled 7F:4002, 7186 bytes, 35 tracks from 01: c11ccddab655
+21: sampled 7F:4002, 7186 bytes, 37 tracks from 01: c11ccddab655
 22: speech 7F:5C15, 1165 bytes, 1 tracks from 7A1F: 6649d858f13b
-23: sampled 7F:60A3, 3184 bytes, 16 tracks from 01: bae7bcea4091
+23: sampled 7F:60A3, 3184 bytes, 22 tracks from 01: bae7bcea4091
 24: sampled 7F:6D14, 5564 bytes, 36 tracks from 01: 0ed5ea8d71ac
-25: sampled 7F:82D1, 6438 bytes, 14 tracks from 0D: 601b40468227
+25: sampled 7F:82D1, 6438 bytes, 24 tracks from 02: 601b40468227
 26: speech BC:4002, 2842 bytes, 1 tracks from 7A0A: 8260e9921ff4
 27: speech BC:4B1D, 3172 bytes, 1 tracks from 7A0B: 4ce263af5df1
 28: speech BC:6045, 4162 bytes, 1 tracks from 7A0D: 0a7ed07adb8a
@@ -153,7 +153,7 @@ U14: 131072 bytes, valid true
 38: 8 tracks: e51d8b2908fd
 40: 3 tracks: b8ae312dcdc2
 42: 5 tracks: 44899fda1ead
-43: 6 tracks: d0d331af393e
+43: 8 tracks: d0d331af393e
 46: 5 tracks: 8e18e9e87f1f
 48: 2 tracks: 0a67181770e4
 49: 1 tracks: ab9436626007
@@ -179,10 +179,10 @@ U14: 131072 bytes, valid true
 69: 1 tracks: ad954cec3af7
 70: 1 tracks: f72c2eaad482
 71: 4 tracks: cdf9b60d2f1e
-72: 7 tracks: b87e17c32e50
-73: 10 tracks: e8b8a10e4f81
-74: 16 tracks: b75b950ebe67
-75: 6 tracks: c23a2a9a873e
+72: 11 tracks: b87e17c32e50
+73: 12 tracks: e8b8a10e4f81
+74: 20 tracks: b75b950ebe67
+75: 10 tracks: c23a2a9a873e
 76: 6 tracks: ede617dc3213
 77: 6 tracks: 2dbc040ec286
 78: 6 tracks: fab81c24d890

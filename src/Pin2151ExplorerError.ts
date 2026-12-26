@@ -7,7 +7,8 @@
  * - `unsupported-format`: the file is a U18, but its sound program isn't one that the library knows.
  * - `damaged`: something in the ROM can't be read.
  * - `invalid-sound`: the samples for a new sound can't be used.
- * - `no-room`: there isn't enough empty space in the ROM for a new sound.
+ * - `invalid-music`: something in the new music can't be used, or the track isn't music.
+ * - `no-room`: there isn't enough empty space in the ROM for a new sound or new music.
  */
 export type Pin2151ExplorerErrorCode =
   | "not-a-sound-rom"
@@ -16,6 +17,7 @@ export type Pin2151ExplorerErrorCode =
   | "unsupported-format"
   | "damaged"
   | "invalid-sound"
+  | "invalid-music"
   | "no-room";
 
 /** An error that the library throws on purpose. */

@@ -2,6 +2,8 @@ import { Rom } from "./rom/Rom.js";
 
 export { formatAddress, formatTrackNumber } from "./hex.js";
 export type { Instrument, Instruments, Operator } from "./instruments/Instruments.js";
+export { EncodedMusic } from "./music/EncodedMusic.js";
+export type { NewMusic, NewMusicEvent, NewMusicSound } from "./music/NewMusic.js";
 export { Pin2151ExplorerError } from "./Pin2151ExplorerError.js";
 export type { Pin2151ExplorerErrorCode } from "./Pin2151ExplorerError.js";
 export type { Chip } from "./rom/banks.js";

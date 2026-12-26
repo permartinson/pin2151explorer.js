@@ -1,11 +1,13 @@
 import { undefinedIfDamaged } from "../Pin2151ExplorerError.js";
 import type { NoteEvent, RecordingEvent } from "../player/events.js";
 import { commandTypes } from "../rom/RomContext.js";
-import type { RomContext } from "../rom/RomContext.js";
+import type { MusicEditor } from "../music/MusicEditor.js";
+import type { Command, RomContext } from "../rom/RomContext.js";
 import type { SoundKind } from "../sounds/RomSound.js";
 import type { Sounds } from "../sounds/Sounds.js";
 import { writeWav } from "../sounds/wav.js";
 import { SAMPLE_RATE, toSeconds } from "../time.js";
+import { UseFinder } from "./findUses.js";
 import { followTrack } from "./followTrack.js";
 import type { Playback, TimeRange } from "./followTrack.js";
 import type { InstructionReader } from "./instructions.js";
@@ -80,8 +82,6 @@ export class Track {
   public readonly kind: TrackKind;
   /** True for music that waits for a good place in the music that is played before it starts. */
   public readonly isDeferred: boolean;
-  /** The numbers of the instruments that it uses, in `rom.instruments`. */
-  public readonly instruments: readonly number[];
   private knownPlayback: Playback | undefined;
   /** The revision of the ROM that the playback was made for. */
   private revision = -1;
@@ -92,11 +92,32 @@ export class Track {
     private readonly ctx: RomContext,
     private readonly reader: InstructionReader,
     private readonly soundList: Sounds,
+    private readonly editor: MusicEditor,
   ) {
     this.number = entry.number;
     this.kind = entry.kind;
     this.isDeferred = entry.command.type === commandTypes.waitingMusic;
-    this.instruments = entry.uses.instruments;
+  }
+
+  /** The numbers of the instruments that it uses, in `rom.instruments`. */
+  public get instruments(): readonly number[] {
+    if (!this.isEdited) return this.entry.uses.instruments;
+    return new UseFinder(this.ctx, this.reader).find(this.entry.command).instruments;
+  }
+
+  /** True after `rom.tracks.edit()`, until `revert()`. */
+  public get isEdited(): boolean {
+    const music = findMusic(this.ctx, this.entry.command);
+    return music !== undefined && this.editor.isEdited(music);
+  }
+
+  /**
+   * About how many bytes new music can take: what the old music has for itself, and the empty space
+   * that music can use. 0 for effects and speech, which can't be replaced.
+   */
+  public get room(): number {
+    const music = findMusic(this.ctx, this.entry.command);
+    return music === undefined ? 0 : this.editor.roomFor(music);
   }
 
   /** The length in seconds, with the intro and one time through the loop. */
@@ -211,6 +232,13 @@ export class Track {
       },
     ];
   }
+}
+
+/** The number of the music in the ROM that a command plays, or undefined if it isn't music. */
+export function findMusic(ctx: RomContext, { type, value }: Command): number | undefined {
+  if (type === commandTypes.music) return value;
+  if (type !== commandTypes.waitingMusic) return undefined;
+  return undefinedIfDamaged(() => ctx.waitingMusic(0, 0, value - 1));
 }
 
 /** There is never more than one of each kind at a time. */

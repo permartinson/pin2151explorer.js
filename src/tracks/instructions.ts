@@ -153,6 +153,7 @@ export interface Instruction {
 export class InstructionReader {
   private readonly instructions = new Map<number, Instruction>();
   private readonly codes: readonly Code[];
+  private revision = 0;
 
   constructor(private readonly ctx: RomContext) {
     const { usedCodes, hasFixedGlideStep } = ctx.program;
@@ -163,7 +164,17 @@ export class InstructionReader {
     });
   }
 
+  /** The number of a code in this game, or undefined if the game doesn't have it. */
+  public numberOf(code: Code): number | undefined {
+    const number = this.codes.indexOf(code);
+    return number < 0 ? undefined : number;
+  }
+
   public read(bank: number, address: number): Instruction {
+    if (this.revision !== this.ctx.revision) {
+      this.instructions.clear();
+      this.revision = this.ctx.revision;
+    }
     const key = (bank << 16) | address;
     const known = this.instructions.get(key);
     if (known) return known;

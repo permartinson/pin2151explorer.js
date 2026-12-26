@@ -25,7 +25,7 @@ const EXTRA_COMMANDS = 0x7a00;
 const EXTRA_COMMANDS_TYPE = 0x18;
 export const INSTRUMENT_SIZE = 26;
 const SAMPLE_SIZE = 5;
-const MUSIC_CHANNELS = 10;
+export const MUSIC_CHANNELS = 10;
 const YM_CHANNELS = 8;
 
 /** What the sound board does with a number from the game. The types have the program's numbers. */
@@ -133,6 +133,17 @@ export class RomContext {
   public sample(id: number): Recording {
     const offset = this.program.hasSampleNumbers ? id * SAMPLE_SIZE : id;
     return this.recordingAt(this.word(pointers.samples) + offset);
+  }
+
+  /** What a track uses for the sample with the entry. */
+  public sampleId(entry: number): number {
+    const offset = entry - this.word(pointers.samples);
+    return this.program.hasSampleNumbers ? offset / SAMPLE_SIZE : offset;
+  }
+
+  /** The address of the pointer to the list of channels. */
+  public musicEntry(number: number): number {
+    return this.word(pointers.music) + 2 * number;
   }
 
   public phrase(number: number): Recording {

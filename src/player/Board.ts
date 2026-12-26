@@ -33,6 +33,8 @@ export class Board {
   public effects = new Side("effects");
   /** The time in ticks. A tick is the unit for all times in the tracks. */
   public now = 0;
+  /** The tick that what is done now was meant for. The program can be a little late. */
+  public due = 0;
   /** The length of a tick, in interrupts. */
   public tempo: number;
   /** The tempo of the music, while an effect has another. */
@@ -119,7 +121,7 @@ export class Board {
     this.spend(writeTimes[kind] ?? OTHER_WRITE_TIME);
     // The program keeps the depth of the vibrato as register 1A. The chip has both in 19.
     const actual = register === registers.vibratoDepth ? registers.tremoloDepth : register;
-    this.writes.push({ time: Math.round(this.clock), register: actual, value });
+    this.writes.push({ time: Math.round(this.clock), tick: this.due, register: actual, value });
     this.chip[actual] = value;
   }
 
@@ -143,13 +145,13 @@ export class Board {
 
   public startSample(recording: Recording) {
     const time = Math.round(this.clock);
-    this.recordings.push({ time, type: "sample", recording });
+    this.recordings.push({ time, tick: this.due, type: "sample", recording });
     this.sampleEnd = time + playingTime(recording, SAMPLED_BYTES_PER_INTERRUPT);
   }
 
   public stopSample() {
     if (this.sampleEnd <= this.clock) return;
-    this.recordings.push({ time: Math.round(this.clock), type: "sample-stop" });
+    this.recordings.push({ time: Math.round(this.clock), tick: this.due, type: "sample-stop" });
     this.sampleEnd = 0;
   }
 
@@ -167,13 +169,13 @@ export class Board {
 
   public startSpeech(recording: Recording) {
     const time = Math.round(this.clock);
-    this.recordings.push({ time, type: "speech", recording });
+    this.recordings.push({ time, tick: this.due, type: "speech", recording });
     this.speechEnd = time + playingTime(recording, SPEECH_BYTES_PER_INTERRUPT);
   }
 
   public stopSpeech() {
     if (!this.isSpeaking) return;
-    this.recordings.push({ time: Math.round(this.clock), type: "speech-stop" });
+    this.recordings.push({ time: Math.round(this.clock), tick: this.due, type: "speech-stop" });
     this.speechEnd = 0;
   }
 
@@ -209,7 +211,12 @@ export class Board {
   }
 
   private setSampleVolume(volume: number) {
-    this.recordings.push({ time: Math.round(this.clock), type: "sample-volume", volume });
+    this.recordings.push({
+      time: Math.round(this.clock),
+      tick: this.due,
+      type: "sample-volume",
+      volume,
+    });
   }
 
   /** A new tempo is used from the next tick. */
