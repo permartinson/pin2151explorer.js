@@ -106,6 +106,30 @@ describe("tracks", () => {
     ]);
   });
 
+  test("tell how long and how loud the sounds are", () => {
+    const track = load({
+      commands: [[4, 0]],
+      effects: [{ 8: effect(playSample(0, 1), playSample(1, 200), end()) }],
+      samples: [new Array<number>(4000).fill(1), new Array<number>(100).fill(2)],
+    }).get(0);
+    const [cut, whole] = track?.sounds ?? [];
+    expect(cut.duration).toBeCloseTo(whole.time - cut.time);
+    expect(whole.duration).toBeCloseTo(100 / 11186);
+    expect(whole.volume).toBe(255);
+  });
+
+  test("have everything that they write to the sound chip", () => {
+    const track = musicWith(note(A4, 30), end());
+    const { writes, notes } = track;
+    // Register 08 starts a note when any of the operators in bits 3-6 is on.
+    const starts = writes.filter(({ register, value }) => register === 0x08 && value & 0x78);
+    expect(starts).toHaveLength(1);
+    expect(starts[0].time).toBeCloseTo(notes[0].time, 2);
+    // The chip has the octave in the first digit, and A is 10 in the second.
+    const before = writes.slice(0, writes.indexOf(starts[0]));
+    expect(before.filter(({ register }) => register === 0x28).pop()?.value).toBe(0x4a);
+  });
+
   test("can be written as text", () => {
     const track = musicWith(note(A4, 30), loop(0), note(C4, 10), endLoop());
     expect(track.toText().replace(/\d+\.\d\d/g, "0.00")).toBe(

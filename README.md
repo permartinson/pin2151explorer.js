@@ -85,7 +85,8 @@ The game asks the sound board for a track by its number. A track is a small prog
 - `track.loop`: `startTime` and `endTime` of the part that repeats until something stops it, or `undefined` if the track ends. What comes before is the intro.
 - `track.isCut`: `true` for the few tracks that go on for more than 10 minutes without repeating. The rest of them is left out.
 - `track.notes`: the notes on the YM2151 in the order they start. Each has `time` and `duration` in seconds, `channel` (0 to 7), `pitch` (in semitones, where 60 is middle C, and with decimals), `instrument` (its number in `rom.instruments`), `volume` (0 to 127), and `isTied` (`true` if it continues from the note before without a new attack).
-- `track.sounds`: the sampled sounds and the speech in the order they start. Each has `time`, `kind`, `sound` (its index in `rom.sounds`) and `address`.
+- `track.sounds`: the sampled sounds and the speech in the order they start. Each has `time`, `kind`, `sound` (its index in `rom.sounds`), `address`, `duration` in seconds until it ends or something stops it, and `volume` when it starts (0 to 255).
+- `track.writes`: everything that the track writes to the registers of the YM2151, with `time`, `register` and `value`. It has what the notes don't tell, such as a volume that changes during a note, for programs that turn the music into another format.
 - `track.instruments`: the numbers of the instruments that it uses.
 - `track.toWav(options?)`: a complete WAV file as a `Uint8Array`, with everything mixed: mono, 16 bits, 55930 samples per second. `{ loops: 3 }` plays the part that repeats three times. `{ loopPoints: true }` marks the last of them, for programs that can repeat it. Use two or more loops for that, because the notes from the intro can be heard a little into the first.
 - `track.toSamples(options?)`: the same as an `Int16Array`.

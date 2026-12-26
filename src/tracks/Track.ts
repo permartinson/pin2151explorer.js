@@ -38,6 +38,20 @@ export interface TrackSound {
   /** The index in `rom.sounds`. */
   readonly sound: number;
   readonly address: number;
+  /** In seconds, until it ends or something stops it. */
+  readonly duration: number;
+  /** How loud it is when it starts, from 0 to 255. Speech is always 255. */
+  readonly volume: number;
+}
+
+/** A number that the track writes to a register of the YM2151. */
+export interface TrackWrite {
+  /** In seconds from the start of the track. */
+  readonly time: number;
+  /** 0 to 255. */
+  readonly register: number;
+  /** 0 to 255. */
+  readonly value: number;
 }
 
 /** The part of a track that repeats until something stops it. In seconds. */
@@ -57,6 +71,7 @@ export interface TrackWavOptions extends TrackAudioOptions {
 }
 
 const MAX_LOOPS = 100;
+const FULL_VOLUME = 0xff;
 
 /** A piece of music, an effect or some speech, which the game asks for by its number. */
 export class Track {
@@ -118,7 +133,24 @@ export class Track {
 
   /** The sampled sounds and the speech in the order they start, one time through the loop. */
   public get sounds(): TrackSound[] {
-    return this.playback.recordings.flatMap((event) => this.describeSound(event));
+    let volume = FULL_VOLUME;
+    return this.playback.recordings.flatMap((event, index) => {
+      if (event.type === "sample-volume") volume = event.volume;
+      return this.describeSound(event, index, volume);
+    });
+  }
+
+  /**
+   * Everything that the track writes to the YM2151, one time through the loop: the notes, and all
+   * changes of the sound between and during them. Some writes can have the same time, and are then
+   * in the order they are done.
+   */
+  public get writes(): TrackWrite[] {
+    return this.playback.writes.map(({ time, register, value }) => ({
+      time: toSeconds(time),
+      register,
+      value,
+    }));
   }
 
   /**
@@ -152,16 +184,33 @@ export class Track {
     return this.knownPlayback;
   }
 
-  private describeSound(event: RecordingEvent): TrackSound[] {
+  private describeSound(event: RecordingEvent, index: number, volume: number): TrackSound[] {
     if (event.type !== "sample" && event.type !== "speech") return [];
-    const kind = event.type === "sample" ? "sampled" : "speech";
+    const { type } = event;
+    const kind = type === "sample" ? "sampled" : "speech";
     const sound = this.soundList.indexOf(kind, event.recording);
-    const address = this.soundList.info(sound)?.address;
+    const info = this.soundList.info(sound);
     // Tracks get silence by playing a place without a sound.
-    if (address === undefined) return [];
-    return [{ time: toSeconds(event.time), kind, sound, address }];
+    if (!info) return [];
+    const { recordings, end } = this.playback;
+    const next = recordings.slice(index + 1).find((other) => stops(other, type));
+    const longest = toSeconds((next?.time ?? end) - event.time);
+    return [
+      {
+        time: toSeconds(event.time),
+        kind,
+        sound,
+        address: info.address,
+        duration: Math.min(info.duration, longest),
+        volume: kind === "speech" ? FULL_VOLUME : volume,
+      },
+    ];
   }
 }
+
+/** There is never more than one of each kind at a time. */
+const stops = (event: RecordingEvent, type: "sample" | "speech") =>
+  event.type === type || event.type === `${type}-stop`;
 
 function describeNote(note: NoteEvent, end: number): TrackNote {
   const { time, channel, pitch, instrument, volume, isTied } = note;

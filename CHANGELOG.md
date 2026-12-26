@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `track.writes`: everything that a track writes to the registers of the YM2151, with the time. It has what the notes don't tell, such as fades and panning, so that music can be turned into other formats.
+- The sounds in `track.sounds` have their `duration`, until they end or something stops them, and their `volume`.
+
 ## [0.1.0] - 2026-12-25
 
 The first version. It reads the sound ROMs, but can't change them yet.

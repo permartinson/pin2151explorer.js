@@ -19,6 +19,7 @@ export type {
   TrackNote,
   TrackSound,
   TrackWavOptions,
+  TrackWrite,
 } from "./tracks/Track.js";
 export type { TrackKind } from "./tracks/TrackCatalog.js";
 export type { Tracks } from "./tracks/Tracks.js";
