@@ -20,6 +20,11 @@ export interface SoundInfo {
   readonly kind: SoundKind;
   /** The bank and address. `formatAddress()` gives it as text, for example `7F:4A25`. */
   readonly address: number;
+  /**
+   * The address when the ROM was loaded. It is the same after `edit()`, which can move the sound, so
+   * it can be used as a name.
+   */
+  readonly originalAddress: number;
   /** The sound ROM that holds it. */
   readonly chip: Chip;
   /** The position in that file, or undefined if the file is missing. */
@@ -99,6 +104,7 @@ export class Sounds implements Iterable<RomSound | null> {
     return {
       kind,
       address: addressOf(recording),
+      originalAddress: addressOf(sound.recording),
       chip: chipOfBank(bank) ?? "U18",
       offset: banks.has(bank) ? banks.locate(bank, start)?.offset : undefined,
       size,

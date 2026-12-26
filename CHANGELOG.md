@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `rom.sounds.revert()` puts back one of the sounds, or all of them.
 - `rom.changedFiles`: the files to save after a change.
 - `room` in `rom.sounds.info()` tells how many bytes a new sound can take, and `isEdited` if the sound is replaced.
+- `originalAddress` in `rom.sounds.info()` is the address before any changes, to use as a name.
 - `track.tickDuration`, and the `tick` of all writes, sounds and loops: the exact rhythm of the music, without the small delays of the sound program.
 - `track.nextTrack`: the music that a track starts when it is done. New music only replaces what comes before it.
 - The error codes `invalid-sound`, `invalid-music` and `no-room`.

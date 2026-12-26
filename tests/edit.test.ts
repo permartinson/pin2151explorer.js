@@ -87,6 +87,7 @@ describe("editing sounds", () => {
     const { samples } = replace(rom, FIRST, ramp(5000));
 
     expect(rom.sounds.info(FIRST)?.address).not.toBe(before?.address);
+    expect(rom.sounds.info(FIRST)?.originalAddress).toBe(before?.address);
     expect(rom.changedFiles.map(({ chip }) => chip)).toEqual(["U18", "U15"]);
     const saved = reload(rom);
     expect(saved.files.every(({ checksum }) => checksum.isValid)).toBe(true);

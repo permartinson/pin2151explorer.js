@@ -1,6 +1,6 @@
 /** New music in a made-up game. */
 import { describe, expect, test } from "vitest";
-import { Pin2151Explorer, Pin2151ExplorerError } from "../src/Pin2151Explorer.js";
+import { EncodedMusic, Pin2151Explorer, Pin2151ExplorerError } from "../src/Pin2151Explorer.js";
 import type { NewMusic, NewMusicEvent, Rom, Track } from "../src/Pin2151Explorer.js";
 import { joinFades } from "../src/music/fades.js";
 import { waitStep } from "../src/music/Step.js";
@@ -364,6 +364,18 @@ describe("editing music", () => {
     rom.tracks.revert();
     expect(trackOf(rom, OTHER).notes).toEqual(before[1]);
     expect(rom.changedFiles).toEqual([]);
+  });
+
+  test("can be stored, and made again", () => {
+    const rom = load(makeFiles());
+    const encoded = rom.tracks.encode(MUSIC, song([play(0, 70)], 50));
+    rom.tracks.edit(MUSIC, encoded);
+    const { changedFiles } = rom;
+    const { music, blocks, keptChannels } = structuredClone({ ...encoded });
+    rom.tracks.revert();
+    rom.tracks.edit(MUSIC, new EncodedMusic(music, blocks, keptChannels));
+    expect(changedFiles).toHaveLength(1);
+    expect(rom.changedFiles).toEqual(changedFiles);
   });
 
   test("can keep channels as they are", () => {

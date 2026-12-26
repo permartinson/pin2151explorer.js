@@ -109,7 +109,7 @@ The game asks the sound board for a track by its number. A track is a small prog
 - `rom.tracks.count` and `rom.tracks.numbers`: how many tracks there are, and their numbers. Most games skip many numbers. The speech often has numbers from 7A00.
 - `rom.tracks.get(number)`: the `Track` with the number, or `null`. `rom.tracks` can also be used in a `for...of` loop.
 - `rom.tracks.toText()`: all tracks as text.
-- `rom.tracks.encode(number, music)`: writes new music in the game's format, without changing the ROM. Returns an `EncodedMusic` with its `size` in bytes. See [New music](#new-music).
+- `rom.tracks.encode(number, music)`: writes new music in the game's format, without changing the ROM. Returns an `EncodedMusic` with its `size` in bytes. It can be stored: `new EncodedMusic(music.music, music.blocks, music.keptChannels)` makes it again, for the same ROM. See [New music](#new-music).
 - `rom.tracks.edit(number, music)`: replaces the music with some from `encode()`, for all numbers that play the same music. No other music is moved, and the checksums stay right.
 - `rom.tracks.revert(number)`: puts back the music that was there when the ROM was loaded. Without a number it puts back all of it.
 
@@ -171,6 +171,7 @@ The ROM has no names for the sounds. These are the ones that the tracks play, in
 - `rom.sounds.info(index)`: where the sound is, without decoding it, or `null` if there is none:
   - `kind`: `"speech"` or `"sampled"`.
   - `address`: its bank and address. `formatAddress(address)` gives it as text, for example `7F:4A25`.
+  - `originalAddress`: the same as it was when the ROM was loaded. A new sound can be moved, so this is better as a name.
   - `chip` and `offset`: the ROM that holds it, and the position in that file.
   - `size`: how many bytes it takes in the ROM.
   - `room`: how many bytes a new sound can take. A second of speech needs 2797 bytes, and a second of a sampled sound 11186. It gets smaller when other sounds take some of the empty space.
@@ -178,7 +179,7 @@ The ROM has no names for the sounds. These are the ones that the tracks play, in
   - `sampleRate` and `duration`: samples per second, and the length in seconds.
   - `tracks`: the numbers of the tracks that play it.
 
-- `rom.sounds.encode(index, samples)`: makes a new sound for the place of the sound at the index, without changing the ROM. `samples` is an `Int16Array` with one channel, `info(index).sampleRate` samples per second, and about as loud as `get(index)`. Returns an `EncodedSound`: a `RomSound` with what the game will play, and also `bytes` and `size`. Speech takes a while: up to as long as it lasts.
+- `rom.sounds.encode(index, samples)`: makes a new sound for the place of the sound at the index, without changing the ROM. `samples` is an `Int16Array` with one channel, `info(index).sampleRate` samples per second, and about as loud as `get(index)`. Returns an `EncodedSound`: a `RomSound` with what the game will play, and also `bytes` and `size`. It can be stored: `new EncodedSound(sound.kind, sound.address, sound.bytes)` makes it again. Speech takes a while: up to as long as it lasts.
 - `rom.sounds.edit(index, sound)`: replaces the sound with one from `encode()`, for all tracks that play it. If it is longer than the old one it is put in empty space, sometimes in another file. Nothing else is moved, and the checksums stay right.
 - `rom.sounds.revert(index)`: puts back the sound that was there when the ROM was loaded. Without an index it puts back all of them.
 
