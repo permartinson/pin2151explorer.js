@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-27
+
 ### Added
 - `rom.expand()` adds a sound ROM in an empty place, or makes one larger, up to 512 kB each. Longer sounds then have room. `rom.expansions` tells what is possible. It is a last resort: PinMAME can't use such files, a machine needs other chips, and it hasn't been tried in one.
 - `rom.updateChecksums()` makes wrong checksums right, also those that were wrong when the files were loaded.
@@ -57,7 +59,8 @@ The first version. It reads the sound ROMs, but can't change them yet.
 - `rom.tracks`: the music and the effects, played with the same notes as in the game, as a WAV file with everything mixed. Music can be repeated as many times as you like, and have loop points. The notes can also be read one by one, or as text.
 - `rom.instruments`: the settings of the sound chip for every instrument.
 
-[Unreleased]: https://github.com/permartinson/pin2151explorer.js/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/permartinson/pin2151explorer.js/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/permartinson/pin2151explorer.js/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/permartinson/pin2151explorer.js/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/permartinson/pin2151explorer.js/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/permartinson/pin2151explorer.js/releases/tag/v0.1.0
