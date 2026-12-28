@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-28
+
+### Added
+- `rom.sounds.add()` adds speech without replacing another sound, with a new number that the game can ask for. `rom.sounds.encodeNew()` makes it, and `rom.sounds.largestNewRoom` tells how large it can be, and `rom.tracks.unusedNumbers` which numbers are left.
+
 ## [0.4.0] - 2026-12-27
 
 ### Added
@@ -59,7 +64,8 @@ The first version. It reads the sound ROMs, but can't change them yet.
 - `rom.tracks`: the music and the effects, played with the same notes as in the game, as a WAV file with everything mixed. Music can be repeated as many times as you like, and have loop points. The notes can also be read one by one, or as text.
 - `rom.instruments`: the settings of the sound chip for every instrument.
 
-[Unreleased]: https://github.com/permartinson/pin2151explorer.js/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/permartinson/pin2151explorer.js/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/permartinson/pin2151explorer.js/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/permartinson/pin2151explorer.js/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/permartinson/pin2151explorer.js/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/permartinson/pin2151explorer.js/compare/v0.1.0...v0.2.0
