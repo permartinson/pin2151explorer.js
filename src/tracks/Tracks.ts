@@ -28,6 +28,11 @@ export class Tracks implements Iterable<Track> {
     return [...this.catalog.entries.keys()];
   }
 
+  /** The numbers that new speech gets from `rom.sounds.add()`, the next one first. */
+  public get unusedNumbers(): number[] {
+    return this.sounds.unusedNumbers;
+  }
+
   /** The track with the number, or null if there is none. */
   public get(number: number): Track | null {
     const entry = this.catalog.entries.get(number);

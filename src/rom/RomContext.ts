@@ -1,3 +1,4 @@
+import { BANK_START } from "./banks.js";
 import type { Banks } from "./banks.js";
 import type { SoundProgram } from "./soundProgram.js";
 
@@ -21,10 +22,13 @@ const pointers = {
   extraCommands: 0x4019,
 } as const;
 
-const EXTRA_COMMANDS = 0x7a00;
+/** The first of the numbers that are sent as two bytes. */
+export const EXTRA_COMMANDS = 0x7a00;
+const LAST_ADDRESS = 0xffff;
 const EXTRA_COMMANDS_TYPE = 0x18;
 export const INSTRUMENT_SIZE = 26;
-const SAMPLE_SIZE = 5;
+/** The bytes that say where a recording is: its bank, its start and its end. */
+export const SAMPLE_SIZE = 5;
 export const MUSIC_CHANNELS = 10;
 const YM_CHANNELS = 8;
 
@@ -75,13 +79,47 @@ export class RomContext {
     const commands = new Map<number, Command>();
     const last = this.byte(pointers.lastCommand);
     for (let number = 0; number <= last; number++) commands.set(number, this.readCommand(number));
-    if (![...commands.values()].some(({ type }) => type === EXTRA_COMMANDS_TYPE)) return commands;
-    const lastExtra = this.byte(pointers.lastExtraCommand);
-    const list = this.word(pointers.extraCommands);
-    for (let i = 0; i <= lastExtra; i++) {
-      commands.set(EXTRA_COMMANDS + i, this.commandAt(list + 2 * i));
-    }
+    this.extraCommands.forEach((command, i) => {
+      commands.set(EXTRA_COMMANDS + i, { type: command >> 8, value: command & 0xff });
+    });
     return commands;
+  }
+
+  /** What the numbers from 7A00 mean, as they are stored: the type and the value. */
+  public get extraCommands(): number[] {
+    const last = this.byte(pointers.lastCommand);
+    const numbers = Array.from({ length: last + 1 }, (_, number) => number);
+    const hasExtra = numbers.some((it) => this.readCommand(it).type === EXTRA_COMMANDS_TYPE);
+    if (!hasExtra) return [];
+    const list = this.word(pointers.extraCommands);
+    const length = this.byte(pointers.lastExtraCommand) + 1;
+    return Array.from({ length }, (_, i) => this.word(list + 2 * i));
+  }
+
+  /** The addresses of what has to change when speech is added. */
+  public get speechPointers(): Pick<
+    typeof pointers,
+    "extraCommands" | "lastExtraCommand" | "phrases" | "speechLists"
+  > {
+    return pointers;
+  }
+
+  /**
+   * The addresses in a table that the pointer goes to. The ROM doesn't have its length, but it ends
+   * where the first of what it points to starts, or before something that isn't an address. It has
+   * at least `minLength`.
+   */
+  public wordTable(pointer: number, minLength = 0): number[] {
+    const start = this.word(pointer);
+    const words: number[] = [];
+    let end = LAST_ADDRESS;
+    for (let at = start; at < end || words.length < minLength; at += 2) {
+      const address = this.word(at);
+      if (address < BANK_START && words.length >= minLength) break;
+      if (address > start) end = Math.min(end, address);
+      words.push(address);
+    }
+    return words;
   }
 
   public readCommand(number: number): Command {

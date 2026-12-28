@@ -102,7 +102,7 @@ A minute of music takes about three seconds to play to a WAV file. In a browser 
 
 ### `Rom`
 
-- `rom.game.name`: the name of the game, or `undefined` if U18 isn't one that the library knows. It is read anyway.
+- `rom.game.name`: the name of the game, or `undefined` if U18 isn't one that the library knows, for example after speech has been added and saved. It is read anyway.
 - `rom.files`: the sound ROMs, starting with U18. Each has `chip` (`"U18"`, `"U15"` or `"U14"`), `inputIndex` (its position in the array you loaded, or `undefined` for a ROM that `rom.expand()` has added), `size` and `checksum`, with `isValid` and `invalidParts` (where each part of 32 kB with a wrong checksum starts).
 - `rom.missing`: the chips that the game also has, but that weren't among the files, for example `["U15"]`. Everything else can be used without them.
 - `rom.size`: the size of all files in bytes.
@@ -118,6 +118,7 @@ A minute of music takes about three seconds to play to a WAV file. In a browser 
 The game asks the sound board for a track by its number. A track is a small program for each of the channels that it uses: eight on the YM2151, and one for sampled sounds.
 
 - `rom.tracks.count` and `rom.tracks.numbers`: how many tracks there are, and their numbers. Most games skip many numbers. The speech often has numbers from 7A00.
+- `rom.tracks.unusedNumbers`: the numbers that new speech gets from `rom.sounds.add()`, the next one first.
 - `rom.tracks.get(number)`: the `Track` with the number, or `null`. `rom.tracks` can also be used in a `for...of` loop.
 - `rom.tracks.toText()`: all tracks as text.
 - `rom.tracks.encode(number, music)`: writes new music in the game's format, without changing the ROM. Returns an `EncodedMusic` with its `size` in bytes. It can be stored: `new EncodedMusic(music.music, music.blocks, music.keptChannels)` makes it again, for the same ROM. See [New music](#new-music).
@@ -175,18 +176,18 @@ There is little empty space in the ROMs, so what comes again is stored once, als
 
 ### `rom.sounds`
 
-The ROM has no names for the sounds. These are the ones that the tracks play, in the order that their addresses had when the ROM was loaded.
+The ROM has no names for the sounds. These are the ones that the tracks play, in the order that their addresses had when the ROM was loaded, and then those that you have added.
 
 - `rom.sounds.count`: the number of sounds.
 - `rom.sounds.get(index)`: decodes the sound and returns a `RomSound`, or `null` if there is none, if it is damaged, or if it is in a missing file. `rom.sounds` can also be used in a `for...of` loop.
 - `rom.sounds.info(index)`: where the sound is, without decoding it, or `null` if there is none:
   - `kind`: `"speech"` or `"sampled"`.
   - `address`: its bank and address. `formatAddress(address)` gives it as text, for example `7F:4A25`.
-  - `originalAddress`: the same as it was when the ROM was loaded. A new sound can be moved, so this is better as a name.
+  - `originalAddress`: the same as it was when the ROM was loaded. A new sound can be moved, so this is better as a name. A sound that you have added has a number that is too high for the ROM, from 0x1000000, until the files are saved and loaded again.
   - `chip` and `offset`: the ROM that holds it, and the position in that file.
   - `size`: how many bytes it takes in the ROM.
   - `room`: how many bytes a new sound can take. A second of speech needs 2797 bytes, and a second of a sampled sound 11186. It gets smaller when other sounds take some of the empty space.
-  - `isEdited`: `true` after `edit()`, until `revert()`.
+  - `isEdited`: `true` after `edit()`, until `revert()`, and for an added sound.
   - `sampleRate` and `duration`: samples per second, and the length in seconds.
   - `tracks`: the numbers of the tracks that play it.
 
@@ -196,9 +197,25 @@ The ROM has no names for the sounds. These are the ones that the tracks play, in
 
   Try `{ hideNoise: false, prepareVoice: false }` for speech slots with something else than a voice, such as an effect.
 - `rom.sounds.edit(index, sound)`: replaces the sound with one from `encode()`, for all tracks that play it. If it is longer than the old one it is put in empty space, sometimes in another file. Nothing else is moved, and the checksums stay right.
-- `rom.sounds.revert(index)`: puts back the sound that was there when the ROM was loaded. Without an index it puts back all of them.
+- `rom.sounds.revert(index)`: puts back the sound that was there when the ROM was loaded. Without an index it puts back all of them. Added sounds stay until `rom.revert()`.
+- `rom.sounds.encodeNew(samples, options?)`: makes speech for `add()`, with the same options as `encode()`. The samples have to be 22372 per second.
+- `rom.sounds.add(sound)`: adds the speech without replacing anything, and returns its index. It is after all the others, so they keep theirs. See [Adding speech](#adding-speech).
+- `rom.sounds.largestNewRoom`: the most bytes that added speech can take. 0 if there is no room for the lists, or no number left.
 
 A sound can have any length that there is room for, but most tracks go on as if it was as long as before. Funhouse, The Addams Family and Twilight Zone have almost no empty space, so there a new sound can't be much longer than the old one, unless a ROM is [made larger](#larger-and-more-sound-roms). Speech has only one bit for each sample, and nothing above 3.6 kHz. It sounds best with a clear voice and no music behind it.
+
+### Adding speech
+
+Speech can be added without replacing another sound. It gets a track of its own, and the game program has to ask for the number of that track. This library doesn't change the game program.
+
+```javascript
+const index = rom.sounds.add(rom.sounds.encodeNew(samples));
+const [number] = rom.sounds.info(index).tracks; // for example 0x7A5D
+```
+
+The numbers come after the last one that the game has from 7A00. There are at most 256 of them, and the tested games use between 83 and 164. The lists get longer, so they are moved to the empty space next to the sound program. New music uses the same space.
+
+Only speech can be added. Another sound can be encoded as speech, with less treble and more noise.
 
 ### Larger and more sound ROMs
 
@@ -257,6 +274,7 @@ The library follows the sound program in the ROM, instruction by instruction, bu
 - The speech is decoded in the same way as in [PinMAME](https://github.com/vpinball/pinmame), and music, speech and sampled sounds are mixed with the same levels as there.
 - ROMs with 512 kB in all three places were tried in all six games in the emulator. Every track plays the same as before, and the games' own check finds the new parts, and an error in one of them.
 - Replaced sounds were tried in all six games with their own sound programs in the emulator. They play every sample of the new sounds, and their own check of the checksums finds nothing wrong.
+- Three added pieces of speech were tried in each of the six games in the emulator. They are played to the end, and every fourth of the old tracks is the same as before.
 - A track is played as if nothing else was playing. In the game, an effect takes over some of the channels of the music.
 
 ## Development

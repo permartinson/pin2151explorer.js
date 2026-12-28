@@ -5,10 +5,12 @@ import type { Chip } from "../rom/banks.js";
 import type { Space } from "../rom/FreeSpace.js";
 import type { RomChanges } from "../rom/RomChanges.js";
 import type { Recording, RomContext } from "../rom/RomContext.js";
+import { SpeechLists } from "../rom/SpeechLists.js";
 import type { Uses } from "../tracks/findUses.js";
 import type { TrackCatalog } from "../tracks/TrackCatalog.js";
 import { encode, EncodedSound } from "./EncodedSound.js";
 import type { SpeechOptions } from "./encodeSpeech.js";
+import { newSoundAddress } from "./newSounds.js";
 import { RomSound, sampleRates } from "./RomSound.js";
 import type { SoundKind } from "./RomSound.js";
 import { SoundEditor } from "./SoundEditor.js";
@@ -23,7 +25,8 @@ export interface SoundInfo {
   readonly address: number;
   /**
    * The address when the ROM was loaded. It is the same after `edit()`, which can move the sound, so
-   * it can be used as a name.
+   * it can be used as a name. A sound that has been added has a number that is too high for the ROM,
+   * from 0x1000000. After the files are saved and loaded again it has a real address, as the others.
    */
   readonly originalAddress: number;
   /** The sound ROM that holds it. */
@@ -37,7 +40,7 @@ export interface SoundInfo {
    * missing. It gets smaller when other sounds take some of the empty space.
    */
   readonly room: number;
-  /** True after `edit()`, until `revert()`. */
+  /** True after `edit()`, until `revert()`, and for a sound that has been added. */
   readonly isEdited: boolean;
   /** Samples per second. */
   readonly sampleRate: number;
@@ -53,17 +56,20 @@ interface KnownSound extends OriginalSound {
 
 /**
  * The sampled sounds and the speech that the tracks play, in the order that their addresses had when
- * the ROM was loaded. The ROM has no names for them.
+ * the ROM was loaded, and then those that have been added. The ROM has no names for them.
  */
 export class Sounds implements Iterable<RomSound | null> {
-  private readonly known: readonly KnownSound[];
+  /** The sounds that were loaded, and then those that have been added. */
+  private readonly known: KnownSound[];
+  private readonly loadedCount: number;
   private readonly editor: SoundEditor;
+  private readonly lists: SpeechLists;
   private indexes: ReadonlyMap<string, number> = new Map();
 
   /** @internal */
   constructor(
     private readonly ctx: RomContext,
-    catalog: TrackCatalog,
+    private readonly catalog: TrackCatalog,
     changes: RomChanges,
   ) {
     const all = [
@@ -71,6 +77,8 @@ export class Sounds implements Iterable<RomSound | null> {
       ...findSounds(ctx, catalog, "speech", ({ phrases }) => phrases),
     ];
     this.known = all.sort((a, b) => addressOf(a.recording) - addressOf(b.recording));
+    this.loadedCount = this.known.length;
+    this.lists = new SpeechLists(ctx, changes);
     const uses = [...catalog.entries.values()].flatMap(({ uses }) => [uses.samples, uses.phrases]);
     this.editor = new SoundEditor(ctx, changes, this.known, onlyDifferent(uses.flat()));
     this.findIndexes();
@@ -105,7 +113,9 @@ export class Sounds implements Iterable<RomSound | null> {
     return {
       kind,
       address: addressOf(recording),
-      originalAddress: addressOf(sound.recording),
+      originalAddress: sound.isNew
+        ? newSoundAddress(index - this.loadedCount)
+        : addressOf(sound.recording),
       chip: chipOfBank(bank) ?? "U18",
       offset: banks.has(bank) ? banks.locate(bank, start)?.offset : undefined,
       size,
@@ -127,6 +137,14 @@ export class Sounds implements Iterable<RomSound | null> {
    */
   public encode(index: number, samples: Int16Array, options?: SpeechOptions): EncodedSound {
     const { kind, address, room } = this.existing(index);
+    return this.encodeFor({ kind, address, room }, samples, options);
+  }
+
+  private encodeFor(
+    { kind, address, room }: Pick<SoundInfo, "kind" | "address" | "room">,
+    samples: Int16Array,
+    options?: SpeechOptions,
+  ): EncodedSound {
     if (!(samples instanceof Int16Array) || samples.length === 0) {
       throw new Pin2151ExplorerError(
         "invalid-sound",
@@ -153,7 +171,87 @@ export class Sounds implements Iterable<RomSound | null> {
     this.update();
   }
 
-  /** Puts back the sound that the ROM had when it was loaded, or all of them without an index. */
+  /**
+   * Makes speech for `add()`, without changing the ROM. It works as `encode()` for speech, with
+   * 22,372 samples per second.
+   */
+  public encodeNew(samples: Int16Array, options?: SpeechOptions): EncodedSound {
+    const address = newSoundAddress(this.addedCount);
+    return this.encodeFor({ kind: "speech", address, room: this.largestNewRoom }, samples, options);
+  }
+
+  /**
+   * Adds speech without replacing anything, and returns its index, which is always after the others.
+   * It gets a track of its own: `info(index).tracks` has the number for the game to ask for. Throws,
+   * and changes nothing, if there isn't room.
+   */
+  public add(sound: EncodedSound): number {
+    if (!(sound instanceof EncodedSound) || sound.kind !== "speech") {
+      throw new Pin2151ExplorerError("invalid-sound", "Only speech from encodeNew() can be added.");
+    }
+    const { known, lists } = this;
+    const index = known.length;
+    if (!lists.resize(this.addedCount + 1)) throw noRoom();
+    known.push({
+      kind: "speech",
+      recording: { bank: 0, start: 0, end: 0, entry: 0 },
+      entries: [],
+      tracks: [lists.trackNumbers[index - this.loadedCount]],
+      isNew: true,
+    });
+    this.findEntries();
+    if (!this.editor.edit(index, sound.bytes)) {
+      this.removeFrom(index);
+      this.applyAgain();
+      throw noRoom();
+    }
+    lists.apply();
+    this.update();
+    this.catalog.update();
+    return index;
+  }
+
+  /** The most bytes that a sound can take that is added with `add()`. */
+  public get largestNewRoom(): number {
+    return this.lists.canHave(this.addedCount + 1) ? this.editor.roomFor(this.count) : 0;
+  }
+
+  /** @internal Removes all sounds that have been added. */
+  public removeNew(): void {
+    this.removeFrom(this.loadedCount);
+    this.applyAgain();
+    this.catalog.update();
+  }
+
+  /** @internal The numbers that no track has, in the order that `add()` uses them. */
+  public get unusedNumbers(): number[] {
+    return this.lists.trackNumbers.slice(this.addedCount);
+  }
+
+  private get addedCount(): number {
+    return this.known.length - this.loadedCount;
+  }
+
+  /** Removes the sound that has been added at the index, and those after it. */
+  private removeFrom(index: number): void {
+    for (let i = index; i < this.known.length; i++) this.editor.remove(i);
+    this.known.length = index;
+    this.lists.resize(this.addedCount);
+    this.findEntries();
+  }
+
+  /** The lists move when they get longer. */
+  private findEntries(): void {
+    this.lists.entries.forEach((entry, i) => {
+      const index = this.loadedCount + i;
+      this.known[index] = { ...this.known[index], entries: [entry] };
+    });
+  }
+
+  /**
+   * Puts back the sound that the ROM had when it was loaded, or all of them without an index. Those
+   * that have been added stay, until `rom.revert()`.
+   */
   public revert(index?: number): void {
     this.editor.revert(index);
     this.update();
@@ -202,6 +300,7 @@ export class Sounds implements Iterable<RomSound | null> {
 
   /** @internal Makes the changes again. */
   public applyAgain(): void {
+    this.lists.apply();
     this.editor.apply();
     this.update();
   }

@@ -170,6 +170,7 @@ export class Rom {
   /** Puts back everything as it was when the ROM was loaded, also the sizes of the files. */
   public revert(): void {
     this.sounds.revert();
+    this.sounds.removeNew();
     this.tracks.revert();
     this.changes.correctSums([]);
     this.replaceFiles(this.loadedBanks, undefined, (file, chip) => {

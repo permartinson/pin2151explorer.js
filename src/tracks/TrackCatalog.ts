@@ -24,22 +24,33 @@ export interface CatalogEntry {
 
 /** All tracks of a game, and what they use. The ROM has no lists of sounds or instruments. */
 export class TrackCatalog {
-  public readonly entries: ReadonlyMap<number, CatalogEntry>;
+  private readonly known = new Map<number, CatalogEntry>();
   public readonly reader: InstructionReader;
 
-  constructor(ctx: RomContext) {
+  constructor(private readonly ctx: RomContext) {
     this.reader = new InstructionReader(ctx);
-    const entries = new Map<number, CatalogEntry>();
-    for (const [number, command] of ctx.readCommands()) {
+    this.update();
+  }
+
+  public get entries(): ReadonlyMap<number, CatalogEntry> {
+    return this.known;
+  }
+
+  /** Finds the tracks that are new, and removes those that aren't there any more. */
+  public update(): void {
+    const { ctx, known } = this;
+    const commands = ctx.readCommands();
+    for (const number of known.keys()) if (!commands.has(number)) known.delete(number);
+    for (const [number, command] of commands) {
+      if (known.has(number)) continue;
       const kind = trackKinds[command.type];
       if (!kind) continue;
       const uses = new UseFinder(ctx, this.reader).find(command);
       // Some numbers don't lead to anything, most often because the game never uses them.
       const isEmpty =
         uses.samples.length === 0 && uses.phrases.length === 0 && uses.instruments.length === 0;
-      if (!isEmpty) entries.set(number, { number, command, kind, uses });
+      if (!isEmpty) known.set(number, { number, command, kind, uses });
     }
-    this.entries = entries;
   }
 
   /** The numbers of the tracks that use each of something. */

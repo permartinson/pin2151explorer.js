@@ -10,8 +10,11 @@ export interface Patch {
   readonly bytes: ArrayLike<number>;
 }
 
-/** What can be changed without the others. `list` is the list of checksums. */
-export type ChangeKind = "sounds" | "music" | "list";
+/**
+ * What can be changed without the others. `list` is the list of checksums, and `speech` is the lists
+ * that speech is added to.
+ */
+export type ChangeKind = "sounds" | "music" | "list" | "speech";
 
 /** Changes the loaded files, and can always go back to how they were. */
 export class RomChanges {
@@ -64,10 +67,10 @@ export class RomChanges {
     for (const bank of this.correctedBanks) this.correctSum(bank);
   }
 
-  /** The places that the changes of the other kind take. */
-  public takenByOthers(kind: ChangeKind): Space[] {
+  /** The places that the changes of all other kinds take. */
+  public takenByOthers(...kinds: readonly ChangeKind[]): Space[] {
     return [...this.patches]
-      .filter(([other]) => other !== kind)
+      .filter(([other]) => !kinds.includes(other))
       .flatMap(([, patches]) => patches)
       .map(({ chip, position, bytes }) => ({
         chip,

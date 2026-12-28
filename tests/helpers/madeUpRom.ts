@@ -19,6 +19,8 @@ export type Voices = Readonly<Record<number, readonly number[]>>;
 export interface MadeUpGame {
   /** The type and value of each number from the game. */
   readonly commands: readonly (readonly [number, number])[];
+  /** The same for the numbers from 7A00. One of `commands` must then have the type 0x18. */
+  readonly extraCommands?: readonly (readonly [number, number])[];
   /** The instructions for each channel of each piece of music. */
   readonly music?: readonly Voices[];
   readonly effects?: readonly Voices[];
@@ -109,11 +111,13 @@ export function makeRom(game: MadeUpGame): MadeUpRom {
     0x4011: addWords(musicLists),
     0x4013: add([0]),
     0x4015: addWords(phrases),
+    0x4019: add((game.extraCommands ?? []).flat()),
   };
   for (const [address, value] of Object.entries(pointers)) {
     u18.set(word(value), Number(address) - LISTS_START);
   }
   u18[0x400e - LISTS_START] = commands.length - 1;
+  u18[0x4018 - LISTS_START] = Math.max(0, (game.extraCommands ?? []).length - 1);
   return { u18: balance(u18, U18_BANKS), u15: balance(u15, U15_BANKS) };
 }
 

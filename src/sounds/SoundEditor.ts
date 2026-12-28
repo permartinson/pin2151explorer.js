@@ -10,12 +10,14 @@ import type { SoundKind } from "./RomSound.js";
 /** The last byte of a recording is never played. These are silence, if it is anyway. */
 const lastBytes: Readonly<Record<SoundKind, number>> = { sampled: 0x80, speech: 0x55 };
 
-/** A sound as it was when the ROM was loaded. */
+/** A sound as it was when the ROM was loaded, or one that has been added. */
 export interface OriginalSound {
   readonly kind: SoundKind;
   readonly recording: Recording;
   /** The addresses in the list bank of everything that points to the recording. */
   readonly entries: readonly number[];
+  /** True if it has been added, so that it has no place of its own. */
+  readonly isNew?: boolean;
 }
 
 interface Edit {
@@ -79,7 +81,7 @@ export class SoundEditor {
     return this.free;
   }
 
-  /** The most bytes that a new sound can take. */
+  /** The most bytes that a new sound can take. The index can be the next one, for one to add. */
   public roomFor(index: number): number {
     const largest = this.spacesFor(index).reduce((most, space) => Math.max(most, sizeOf(space)), 0);
     return Math.max(0, largest - 1);
@@ -99,10 +101,17 @@ export class SoundEditor {
     return true;
   }
 
+  /** Puts back one of the sounds, or all of them. Those that have been added stay. */
   public revert(index?: number): void {
-    if (index === undefined) this.edits.clear();
-    else this.edits.delete(index);
+    for (const edited of [...this.edits.keys()]) {
+      if (!this.sounds[edited].isNew && (index ?? edited) === edited) this.edits.delete(edited);
+    }
     this.apply();
+  }
+
+  /** Removes a sound that has been added. */
+  public remove(index: number): void {
+    this.edits.delete(index);
   }
 
   /** The sound's own place first, and then the smallest of the others, with U18 before the rest. */
@@ -112,16 +121,20 @@ export class SoundEditor {
     );
     const taken = [...others, ...this.changes.takenByOthers("sounds")];
     const free = this.free.flatMap((space) => subtract(space, taken));
-    const own = this.ownSpace(index);
-    if (!own) return [];
+    const isNew = this.sounds[index]?.isNew ?? index === this.sounds.length;
+    const own = isNew ? undefined : this.ownSpace(index);
+    if (!own && !isNew) return [];
     // U18 has the lists, so it changes anyway when a sound is moved. New music can only be put
     // next to the lists, so that space is taken last.
     const lists = bankOffset(LIST_BANK, this.sizeOfFile("U18"));
+    const changed = this.changes.changedChips;
     const rank = ({ chip, start }: Space) => {
       if (chip === "U18") return partOf(start) === lists ? 3 : 0;
-      return chip === own.chip ? 1 : 2;
+      // A new sound leaves the other files as they are if it can
+      return chip === own?.chip || (isNew && changed.includes(chip)) ? 1 : 2;
     };
     free.sort((a, b) => rank(a) - rank(b) || sizeOf(a) - sizeOf(b));
+    if (!own) return free;
     const after = free.find(({ chip, start }) => chip === own.chip && start === own.end);
     return [{ ...own, end: after?.end ?? own.end }, ...free];
   }
