@@ -127,11 +127,12 @@ export class SoundEditor {
     // U18 has the lists, so it changes anyway when a sound is moved. New music can only be put
     // next to the lists, so that space is taken last.
     const lists = bankOffset(LIST_BANK, this.sizeOfFile("U18"));
-    const changed = this.changes.changedChips;
+    // Comparing whole files is slow, and only a new sound needs it
+    const changed = isNew ? this.changes.changedChips : [];
     const rank = ({ chip, start }: Space) => {
       if (chip === "U18") return partOf(start) === lists ? 3 : 0;
       // A new sound leaves the other files as they are if it can
-      return chip === own?.chip || (isNew && changed.includes(chip)) ? 1 : 2;
+      return chip === own?.chip || changed.includes(chip) ? 1 : 2;
     };
     free.sort((a, b) => rank(a) - rank(b) || sizeOf(a) - sizeOf(b));
     if (!own) return free;
