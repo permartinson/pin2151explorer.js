@@ -75,10 +75,40 @@ export const isSoundProgram = (u18: Uint8Array) => {
 
 /** The bank bytes of all parts of all chips, which the sound board checks when it starts. */
 export function findChecksumList(u18: Uint8Array): number[] {
+  const { start, end } = locateChecksumList(u18) ?? { start: 0, end: 0 };
+  return [...u18.subarray(start, end)];
+}
+
+/** Positions in U18. */
+export interface ChecksumListPlace {
+  /** Where the program has the address of the list, in 2 bytes. */
+  readonly pointer: number;
+  readonly start: number;
+  /** The position of the byte after the last bank byte, which ends the list. */
+  readonly end: number;
+}
+
+export function locateChecksumList(u18: Uint8Array): ChecksumListPlace | undefined {
   const code = fixedPart(u18);
-  const start = tableBefore(code, patterns.checksumList) ?? 0;
+  const instructions = loadBefore(code, patterns.checksumList);
+  if (instructions === undefined) return undefined;
+  const start = wordAt(code, instructions - 2) - FIXED_START;
   const end = code.indexOf(END_OF_LIST, start);
-  return end < 0 ? [] : [...code.subarray(start, end)];
+  if (end < 0) return undefined;
+  const offset = u18.length - code.length;
+  return { pointer: offset + instructions - 2, start: offset + start, end: offset + end };
+}
+
+/**
+ * The sound program without the list and its address, which change when a ROM is added. It is the
+ * same before and after that, so the game can be recognized by it.
+ */
+export function withoutChecksumList(u18: Uint8Array): Uint8Array {
+  const code = fixedPart(u18).slice();
+  const place = locateChecksumList(code);
+  if (!place) return code;
+  code.fill(END_OF_LIST, place.start, place.end);
+  return code.fill(0, place.pointer, place.pointer + 2);
 }
 
 /** Returns undefined if something can't be found. */
@@ -131,11 +161,17 @@ const LOAD_X = 0x8e;
 
 /** The position of the table that the program loads into X (8E) just before the instructions. */
 function tableBefore(code: Uint8Array, pattern: readonly number[]): number | undefined {
+  const position = loadBefore(code, pattern);
+  return position === undefined ? undefined : wordAt(code, position - 2) - FIXED_START;
+}
+
+/** The position of the instructions, where the program loads the address of a table before them. */
+function loadBefore(code: Uint8Array, pattern: readonly number[]): number | undefined {
   for (let from = 0; ;) {
     const position = find(code, pattern, from);
     if (position < 0) return undefined;
     const table = wordAt(code, position - 2) - FIXED_START;
-    if (code[position - 3] === LOAD_X && table >= 0) return table;
+    if (code[position - 3] === LOAD_X && table >= 0) return position;
     from = position + 1;
   }
 }

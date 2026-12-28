@@ -195,6 +195,17 @@ export class Sounds implements Iterable<RomSound | null> {
     return info;
   }
 
+  /** @internal Has to be called when the files have got other sizes, before anything is changed. */
+  public measureAgain(): void {
+    this.editor.measureAgain();
+  }
+
+  /** @internal Makes the changes again. */
+  public applyAgain(): void {
+    this.editor.apply();
+    this.update();
+  }
+
   private update(): void {
     this.ctx.revision++;
     this.findIndexes();

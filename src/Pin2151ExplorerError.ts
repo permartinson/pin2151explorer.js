@@ -9,6 +9,7 @@
  * - `invalid-sound`: the samples for a new sound can't be used.
  * - `invalid-music`: something in the new music can't be used, or the track isn't music.
  * - `no-room`: there isn't enough empty space in the ROM for a new sound or new music.
+ * - `invalid-size`: the game can't have a sound ROM of that size in that place.
  */
 export type Pin2151ExplorerErrorCode =
   | "not-a-sound-rom"
@@ -18,7 +19,8 @@ export type Pin2151ExplorerErrorCode =
   | "damaged"
   | "invalid-sound"
   | "invalid-music"
-  | "no-room";
+  | "no-room"
+  | "invalid-size";
 
 /** An error that the library throws on purpose. */
 export class Pin2151ExplorerError extends Error {

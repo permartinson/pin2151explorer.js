@@ -9,6 +9,7 @@ export type { Pin2151ExplorerErrorCode } from "./Pin2151ExplorerError.js";
 export type { Chip } from "./rom/banks.js";
 export { Rom } from "./rom/Rom.js";
 export type { ChangedFile, GameInfo } from "./rom/Rom.js";
+export type { Expansion } from "./rom/expansion.js";
 export type { RomChecksum, RomFile } from "./rom/RomFile.js";
 export { EncodedSound } from "./sounds/EncodedSound.js";
 export { RomSound } from "./sounds/RomSound.js";

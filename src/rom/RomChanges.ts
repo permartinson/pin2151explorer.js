@@ -1,5 +1,5 @@
 import type { Chip } from "./banks.js";
-import { BANK_SIZE } from "./banks.js";
+import { BANK_SIZE, bankOffset, chipOfBank, chips } from "./banks.js";
 import { partOf } from "./FreeSpace.js";
 import type { Space } from "./FreeSpace.js";
 
@@ -10,19 +10,47 @@ export interface Patch {
   readonly bytes: ArrayLike<number>;
 }
 
-/** What can be changed without the others. */
-export type ChangeKind = "sounds" | "music";
+/** What can be changed without the others. `list` is the list of checksums. */
+export type ChangeKind = "sounds" | "music" | "list";
 
 /** Changes the loaded files, and can always go back to how they were. */
 export class RomChanges {
   private readonly originals = new Map<Chip, Uint8Array>();
   private readonly patches = new Map<ChangeKind, readonly Patch[]>();
 
-  constructor(private readonly files: ReadonlyMap<Chip, Uint8Array>) {}
+  /** The bank bytes of the parts whose sums should be right, also if they were wrong before. */
+  private correctedBanks: readonly number[] = [];
+
+  constructor(private readonly files: Map<Chip, Uint8Array>) {}
+
+  /** Makes the sums of the parts right, and keeps them right, until it is called without them. */
+  public correctSums(banks: readonly number[]): void {
+    this.correctedBanks = banks;
+    this.applyAll();
+  }
+
+  /**
+   * Replaces files with larger or smaller ones, or removes them. All changes have to be made again
+   * after that, since their positions aren't the same.
+   */
+  public replaceFiles(
+    replace: (original: Uint8Array | undefined, chip: Chip) => Uint8Array | undefined,
+  ): void {
+    for (const [chip, original] of this.originals) this.files.set(chip, original);
+    this.originals.clear();
+    this.patches.clear();
+    const files = chips.map((chip) => [chip, replace(this.files.get(chip), chip)] as const);
+    this.files.clear();
+    for (const [chip, file] of files) if (file) this.files.set(chip, file);
+  }
 
   /** Replaces all changes of the kind that were made before with these. */
   public apply(kind: ChangeKind, newPatches: readonly Patch[]): void {
     this.patches.set(kind, newPatches);
+    this.applyAll();
+  }
+
+  private applyAll(): void {
     const patches = [...this.patches.values()].flat();
     for (const [chip, original] of this.originals) this.files.get(chip)?.set(original);
     const changedParts = new Map<string, { chip: Chip; part: number }>();
@@ -33,6 +61,7 @@ export class RomChanges {
       changedParts.set(`${chip} ${part}`, { chip, part });
     }
     for (const { chip, part } of changedParts.values()) this.keepSum(chip, part);
+    for (const bank of this.correctedBanks) this.correctSum(bank);
   }
 
   /** The places that the changes of the other kind take. */
@@ -72,6 +101,15 @@ export class RomChanges {
     const file = this.files.get(chip);
     if (!file) return;
     file[part] += sumOf(this.original(chip), part) - sumOf(file, part);
+  }
+
+  private correctSum(bank: number): void {
+    const chip = chipOfBank(bank);
+    const file = chip && this.files.get(chip);
+    if (!file) return;
+    this.original(chip);
+    const part = bankOffset(bank, file.length);
+    file[part] -= sumOf(file, part) + bank;
   }
 }
 

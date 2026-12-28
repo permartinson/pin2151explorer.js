@@ -34,14 +34,17 @@ const games: Readonly<Record<string, Partial<Record<Chip, readonly number[]>>>> 
   "Black Rose": { U18: [0x7d446e7d], U15: [0x10250e96], U14: [0x490bb87f] },
 };
 
-/** The CRC-32 of the sound programs, which stay the same when sounds are replaced. */
+/**
+ * The CRC-32 of the sound programs without the list of checksums, which stay the same when sounds
+ * are replaced and ROMs are added.
+ */
 const programs: Readonly<Record<number, string>> = {
-  0xb75c52e5: "Creature from the Black Lagoon",
-  0x72cf2c4a: "Funhouse",
-  0x0caa10ab: "Slugfest",
-  0xfff91345: "Terminator 2: Judgment Day",
-  0x134365b5: "The Addams Family",
-  0x6dc25a79: "Twilight Zone",
+  0x2e72d484: "Creature from the Black Lagoon",
+  0xe1649031: "Funhouse",
+  0x958496ca: "Slugfest",
+  0x66d79524: "Terminator 2: Judgment Day",
+  0x457cd755: "The Addams Family",
+  0xe9c53b18: "Twilight Zone",
 };
 
 /** The name of the game with this sound program, if it is a known one. */

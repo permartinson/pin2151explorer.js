@@ -1,12 +1,12 @@
 import { Pin2151ExplorerError } from "../Pin2151ExplorerError.js";
-import { BANK_SIZE, FIXED_SIZE, bankOffset, chipBits, chipOfBank, chips } from "./banks.js";
+import { BANK_SIZE, bankOffset, chipBits, chipOfBank, chips } from "./banks.js";
 import type { Chip } from "./banks.js";
 import { crc32 } from "./crc32.js";
 import { findGame, findGameByProgram } from "./games.js";
-import type { RomFile } from "./RomFile.js";
-import { findChecksumList, isSoundProgram } from "./soundProgram.js";
+import type { RomChecksum } from "./RomFile.js";
+import { findChecksumList, isSoundProgram, withoutChecksumList } from "./soundProgram.js";
 
-const validSizes = [0x20000, 0x40000, 0x80000];
+export const validSizes: readonly number[] = [0x20000, 0x40000, 0x80000];
 
 interface Candidate {
   readonly bytes: Uint8Array;
@@ -17,9 +17,10 @@ interface Candidate {
 export interface ChosenFiles {
   /** The name of the game, or undefined if U18 isn't a known one. */
   readonly gameName: string | undefined;
-  readonly files: readonly RomFile[];
+  /** The place of each file in the input. */
+  readonly inputIndexes: ReadonlyMap<Chip, number>;
   readonly missing: readonly Chip[];
-  readonly data: ReadonlyMap<Chip, Uint8Array>;
+  readonly data: Map<Chip, Uint8Array>;
 }
 
 /**
@@ -32,8 +33,8 @@ export function chooseFiles(input: readonly Uint8Array[]): ChosenFiles {
     .map((bytes, inputIndex) => ({ bytes, inputIndex, crc: crc32(bytes) }))
     .filter(({ bytes }) => validSizes.includes(bytes.length));
   const u18 = findU18(candidates);
-  const program = u18.bytes.subarray(u18.bytes.length - FIXED_SIZE);
-  const gameName = findGame("U18", u18.crc) ?? findGameByProgram(crc32(program));
+  const program = crc32(withoutChecksumList(u18.bytes));
+  const gameName = findGame("U18", u18.crc) ?? findGameByProgram(program);
   const banks = findChecksumList(u18.bytes);
   const needed = chips.filter((chip) => banks.some((bank) => chipOfBank(bank) === chip));
 
@@ -44,11 +45,7 @@ export function chooseFiles(input: readonly Uint8Array[]): ChosenFiles {
   }
   return {
     gameName,
-    files: [...chosen].map(([chip, { bytes, inputIndex }]) => {
-      const invalidParts = findInvalidParts(bytes, chip, banks);
-      const checksum = { isValid: invalidParts.length === 0, invalidParts };
-      return { chip, inputIndex, size: bytes.length, checksum };
-    }),
+    inputIndexes: new Map([...chosen].map(([chip, { inputIndex }]) => [chip, inputIndex])),
     missing: needed.filter((chip) => !chosen.has(chip)),
     data: new Map([...chosen].map(([chip, { bytes }]) => [chip, bytes])),
   };
@@ -103,11 +100,13 @@ function onlyOne(files: readonly Candidate[]): Candidate {
   return first;
 }
 
-function findInvalidParts(bytes: Uint8Array, chip: Chip, banks: readonly number[]): number[] {
+/** Which of the parts that the sound board checks are wrong. */
+export function readChecksum(bytes: Uint8Array, chip: Chip, banks: readonly number[]): RomChecksum {
   const invalid = banks
     .filter((bank) => chipOfBank(bank) === chip && !isPartValid(bytes, bank))
     .map((bank) => bankOffset(bank, bytes.length));
-  return [...new Set(invalid)].sort((a, b) => a - b);
+  const invalidParts = [...new Set(invalid)].sort((a, b) => a - b);
+  return { isValid: invalidParts.length === 0, invalidParts };
 }
 
 function isPartValid(bytes: Uint8Array, bank: number): boolean {

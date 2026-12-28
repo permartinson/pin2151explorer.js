@@ -10,6 +10,8 @@ export const BANK_START = 0x4000;
 export const FIXED_START = 0xc000;
 export const FIXED_SIZE = 0x4000;
 const PART_MASK = 0x0f;
+/** The number of the last part, with the bit that is always set in a bank byte. */
+const LAST_PART = 0x1f;
 const CHIP_MASK = 0xe0;
 
 /** The name of a sound ROM: its position on the sound board. */
@@ -25,6 +27,13 @@ export const chipOfBank = (bank: number) =>
 
 /** Where a bank starts in a file. The parts of a small ROM come back several times. */
 export const bankOffset = (bank: number, size: number) => ((bank & PART_MASK) * BANK_SIZE) % size;
+
+/** The bank bytes of all parts of a file, from the first. A smaller file has the last ones. */
+export const banksOf = (chip: Chip, size: number): number[] =>
+  Array.from(
+    { length: size / BANK_SIZE },
+    (_, i, first = LAST_PART + 1 - size / BANK_SIZE) => chipBits[chip] | (first + i),
+  );
 
 export interface BankPosition {
   readonly chip: Chip;

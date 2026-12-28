@@ -67,7 +67,7 @@ export class RomContext {
 
   constructor(
     public readonly banks: Banks,
-    public readonly program: SoundProgram,
+    public program: SoundProgram,
   ) {}
 
   /** What the numbers from the game mean. Those from 7A00 are sent as two bytes. */

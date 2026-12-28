@@ -102,6 +102,12 @@ export class MusicEditor {
     this.apply();
   }
 
+  /** Makes the changes again after the files have got other sizes. */
+  public applyAgain(): void {
+    this.knownGame = undefined;
+    this.apply();
+  }
+
   private get game(): OriginalGame {
     if (!this.knownGame) {
       const { files } = this.ctx.banks;

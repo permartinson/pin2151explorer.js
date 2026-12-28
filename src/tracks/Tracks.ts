@@ -69,6 +69,12 @@ export class Tracks implements Iterable<Track> {
     this.ctx.revision++;
   }
 
+  /** @internal Makes the changes again after the files have got other sizes. */
+  public applyAgain(): void {
+    this.editor.applyAgain();
+    this.ctx.revision++;
+  }
+
   private musicOf(number: number): number {
     const entry = this.catalog.entries.get(number);
     const music = entry && findMusic(this.ctx, entry.command);

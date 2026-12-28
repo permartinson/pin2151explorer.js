@@ -65,6 +65,13 @@ rom.sounds.edit(index, sound);
 for (const { chip, bytes } of rom.changedFiles) writeFileSync(`${chip}.rom`, bytes);
 ```
 
+Add a sound ROM if there is no room, see [Larger and more sound ROMs](#larger-and-more-sound-roms) first:
+
+```javascript
+console.log(rom.expansions); // For example [{ chip: "U14", size: 0, sizes: [131072, 262144, 524288] }]
+rom.expand("U14", 524288);
+```
+
 Replace a piece of music. This one has two notes, and starts over after a second:
 
 ```javascript
@@ -96,10 +103,14 @@ A minute of music takes about three seconds to play to a WAV file. In a browser 
 ### `Rom`
 
 - `rom.game.name`: the name of the game, or `undefined` if U18 isn't one that the library knows. It is read anyway.
-- `rom.files`: the sound ROMs, starting with U18. Each has `chip` (`"U18"`, `"U15"` or `"U14"`), `inputIndex` (its position in the array you loaded), `size` and `checksum`, with `isValid` and `invalidParts` (where each part of 32 kB with a wrong checksum starts).
+- `rom.files`: the sound ROMs, starting with U18. Each has `chip` (`"U18"`, `"U15"` or `"U14"`), `inputIndex` (its position in the array you loaded, or `undefined` for a ROM that `rom.expand()` has added), `size` and `checksum`, with `isValid` and `invalidParts` (where each part of 32 kB with a wrong checksum starts).
 - `rom.missing`: the chips that the game also has, but that weren't among the files, for example `["U15"]`. Everything else can be used without them.
 - `rom.size`: the size of all files in bytes.
-- `rom.changedFiles`: the files to save after `rom.sounds.edit()` or `rom.tracks.edit()`, each with `inputIndex`, `chip` and `bytes`. Empty if nothing has changed. The files that you loaded are never changed.
+- `rom.changedFiles`: the files to save after a change, each with `inputIndex`, `chip` and `bytes`. Empty if nothing has changed. The files that you loaded are never changed.
+- `rom.expansions`: the sound ROMs that can be added or made larger, each with `chip`, `size` (0 if there is none) and `sizes`, which it can have instead. All sizes are in bytes. Empty if all three have 512 kB.
+- `rom.expand(chip, size)`: makes a sound ROM larger, or adds one. See [Larger and more sound ROMs](#larger-and-more-sound-roms).
+- `rom.updateChecksums()`: makes the checksums of all files right. `edit()` and `expand()` keep them right by themselves, so this is only for files that were wrong when they were loaded. A wrong checksum can mean that a file is damaged, and the file is still damaged after this. So find out why it is wrong first.
+- `rom.revert()`: puts back everything as it was when the ROM was loaded, also the sizes and the checksums.
 - `rom.tracks`, `rom.sounds` and `rom.instruments`: see below.
 
 ### `rom.tracks`
@@ -187,7 +198,22 @@ The ROM has no names for the sounds. These are the ones that the tracks play, in
 - `rom.sounds.edit(index, sound)`: replaces the sound with one from `encode()`, for all tracks that play it. If it is longer than the old one it is put in empty space, sometimes in another file. Nothing else is moved, and the checksums stay right.
 - `rom.sounds.revert(index)`: puts back the sound that was there when the ROM was loaded. Without an index it puts back all of them.
 
-A sound can have any length that there is room for, but most tracks go on as if it was as long as before. Funhouse, The Addams Family and Twilight Zone have almost no empty space, so there a new sound can't be much longer than the old one. Speech has only one bit for each sample, and nothing above 3.6 kHz. It sounds best with a clear voice and no music behind it.
+A sound can have any length that there is room for, but most tracks go on as if it was as long as before. Funhouse, The Addams Family and Twilight Zone have almost no empty space, so there a new sound can't be much longer than the old one, unless a ROM is [made larger](#larger-and-more-sound-roms). Speech has only one bit for each sample, and nothing above 3.6 kHz. It sounds best with a clear voice and no music behind it.
+
+### Larger and more sound ROMs
+
+The sound board has places for three sound ROMs, and the sound program can use 512 kB in each. Most games have less, or an empty place. `rom.expand()` gives them more empty space, which `rom.sounds.edit()` then uses by itself. **See it as a last resort**, when a sound can't be made shorter and there is no room for it in another way:
+
+- **It doesn't work in PinMAME, or in Visual Pinball, which uses it.** They have a fixed size for each file.
+- **A machine needs other chips:** a larger or a new one, and always a new U18, which has the lists of everything.
+- **It hasn't been tried in a real machine.** It is not known if the sound board needs other jumpers for larger chips, so check that first.
+
+Everything in the old files keeps its address. The sound board checks all parts of all ROMs when it starts, so the new parts are added to its list. That takes 0.16 seconds for each 32 kB.
+
+What it doesn't help:
+
+- **Music with notes.** It has to be in the same part of U18 as before.
+- **Sounds that are longer than a part of 32 kB:** about 11.7 seconds of speech, or 2.9 seconds of a sampled sound.
 
 ### `RomSound`
 
@@ -218,9 +244,10 @@ When something can't be done the library throws a `Pin2151ExplorerError`. It is 
 | `damaged` | The lists in U18 can't be read, or there is no sound to replace at the index. |
 | `invalid-sound` | The samples for a new sound can't be used. |
 | `invalid-music` | Something in the new music can't be used, or there is no music with the number. |
-| `no-room` | There isn't enough empty space in the ROM for a new sound or new music. |
+| `no-room` | There isn't enough empty space in the ROM for a new sound or new music, or for the list of parts after `expand()`. |
+| `invalid-size` | The game can't have a sound ROM of that size in that place. |
 
-A sound ROM with the wrong checksum is loaded anyway. `checksum.isValid` is then `false`. If only a few bytes are wrong, almost everything sounds as it should.
+A sound ROM with the wrong checksum is loaded anyway. `checksum.isValid` is then `false`, and changes don't hide it. If only a few bytes are wrong, almost everything sounds as it should.
 
 ## How close it is
 
@@ -228,6 +255,7 @@ The library follows the sound program in the ROM, instruction by instruction, bu
 
 - The sound chip gives exactly the same samples as [ymfm](https://github.com/aaronsgiles/ymfm).
 - The speech is decoded in the same way as in [PinMAME](https://github.com/vpinball/pinmame), and music, speech and sampled sounds are mixed with the same levels as there.
+- ROMs with 512 kB in all three places were tried in all six games in the emulator. Every track plays the same as before, and the games' own check finds the new parts, and an error in one of them.
 - Replaced sounds were tried in all six games with their own sound programs in the emulator. They play every sample of the new sounds, and their own check of the checksums finds nothing wrong.
 - A track is played as if nothing else was playing. In the game, an effect takes over some of the channels of the music.
 

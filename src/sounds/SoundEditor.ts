@@ -29,20 +29,36 @@ interface Edit {
  */
 export class SoundEditor {
   private readonly edits = new Map<number, Edit>();
-  private readonly free: readonly Space[];
+  private free: readonly Space[] = [];
   /** How many recordings use each byte. A few games have sounds that share some bytes. */
-  private readonly users: ReadonlyMap<Chip, Uint8Array>;
+  private users: ReadonlyMap<Chip, Uint8Array> = new Map();
 
   /** `recordings` is everything that a track plays, also what isn't a sound. */
   constructor(
     private readonly ctx: RomContext,
     private readonly changes: RomChanges,
     private readonly sounds: readonly OriginalSound[],
-    recordings: readonly Recording[],
+    private readonly recordings: readonly Recording[],
   ) {
-    const { files } = ctx.banks;
+    this.measure();
+  }
+
+  /** Finds the place of everything again after the files have got other sizes. */
+  public measureAgain(): void {
+    const before = this.users;
+    this.measure();
+    for (const [index, { place, bytes }] of this.edits) {
+      const { chip, start, end } = place;
+      // The old parts are at the end of a larger file.
+      const added = this.sizeOfFile(chip) - (before.get(chip)?.length ?? 0);
+      this.edits.set(index, { place: { chip, start: start + added, end: end + added }, bytes });
+    }
+  }
+
+  private measure(): void {
+    const { files } = this.ctx.banks;
     this.users = new Map([...files].map(([chip, { length }]) => [chip, new Uint8Array(length)]));
-    for (const recording of recordings) {
+    for (const recording of this.recordings) {
       const place = this.placeOf(recording);
       const users = place && this.users.get(place.chip);
       if (users) for (let i = place.start; i < place.end; i++) users[i]++;
@@ -142,7 +158,7 @@ export class SoundEditor {
     return { chip, start: offset, end: Math.max(offset, last) };
   }
 
-  private apply(): void {
+  public apply(): void {
     this.changes.apply(
       "sounds",
       [...this.edits].flatMap(([index, { place, bytes }]) => {

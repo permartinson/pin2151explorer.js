@@ -11,8 +11,11 @@ export interface RomChecksum {
 export interface RomFile {
   /** Its position on the sound board: `U18`, `U15` or `U14`. */
   readonly chip: Chip;
-  /** Its place in the array that was given to `load()`, for example to find its file name. */
-  readonly inputIndex: number;
+  /**
+   * Its place in the array that was given to `load()`, for example to find its file name. Undefined
+   * for a ROM that `rom.expand()` has added.
+   */
+  readonly inputIndex: number | undefined;
   /** The size in bytes. */
   readonly size: number;
   readonly checksum: RomChecksum;

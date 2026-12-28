@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `rom.expand()` adds a sound ROM in an empty place, or makes one larger, up to 512 kB each. Longer sounds then have room. `rom.expansions` tells what is possible. It is a last resort: PinMAME can't use such files, a machine needs other chips, and it hasn't been tried in one.
+- `rom.updateChecksums()` makes wrong checksums right, also those that were wrong when the files were loaded.
+- `rom.revert()` puts back everything as it was, also the sizes.
+- The error code `invalid-size`.
+
+### Changed
+- `inputIndex` in `rom.files` and `rom.changedFiles` is `undefined` for a ROM that `rom.expand()` has added.
+
 ## [0.3.0] - 2026-12-26
 
 ### Added
