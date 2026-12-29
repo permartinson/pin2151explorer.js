@@ -94,7 +94,7 @@ class Playing {
 
 /** The sampled sounds and the speech. There is never more than one of each at a time. */
 class RecordingMixer {
-  private readonly decodedSpeech = new Map<number, Int16Array>();
+  private readonly decodedSpeech = new Map<string, Int16Array>();
   private sample: Playing | undefined;
   private speech: Playing | undefined;
   private volume = 0xff;
@@ -141,7 +141,8 @@ class RecordingMixer {
   private startSpeech(recording: Recording): Playing | undefined {
     const bytes = this.read(recording);
     if (!bytes) return undefined;
-    const key = (recording.bank << 16) | recording.start;
+    const { bank, start, end } = recording;
+    const key = [bank, start, end].join();
     const samples = this.decodedSpeech.get(key) ?? decode("speech", bytes);
     this.decodedSpeech.set(key, samples);
     return new Playing(samples, SPEECH_PERIOD);

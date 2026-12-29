@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A track in a damaged file that goes back in time is stopped at once.
 - `tracks` for a sound or an instrument, `rom.instruments` and `track.instruments` are right directly after music has been replaced or put back, and not only when the files are loaded again.
 - Music without `channels` or `instruments` gives an `invalid-music` error, and not one from JavaScript.
+- Two pieces of speech that start in the same place but have different lengths are not mixed up in a WAV file. No known game has any.
 
 ## [0.5.0] - 2026-12-28
 
