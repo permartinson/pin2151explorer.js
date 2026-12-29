@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The pitch when all music or all effects are transposed, notes that effects play on the channels for sampled sounds, the command that stops the music, very long waits, and in some games the end of a note before another instrument. This changes a few tracks in most games.
 - A track in a damaged file that goes back in time is stopped at once.
 - `tracks` for a sound or an instrument, `rom.instruments` and `track.instruments` are right directly after music has been replaced or put back, and not only when the files are loaded again.
+- Music without `channels` or `instruments` gives an `invalid-music` error, and not one from JavaScript.
 
 ## [0.5.0] - 2026-12-28
 

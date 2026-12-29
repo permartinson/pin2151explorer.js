@@ -465,6 +465,9 @@ describe("editing music", () => {
       { writes: [{ time: 0, register: 0x08, value: 0 }] },
     ];
     for (const part of wrong) expect(codeFor({ ...good, ...part })).toBe("invalid-music");
+    for (const missing of ["channels", "instruments"]) {
+      expect(codeFor({ ...good, [missing]: undefined })).toBe("invalid-music");
+    }
     expect(codeFor(good, EFFECT)).toBe("invalid-music");
     expect(trackOf(rom, EFFECT).room).toBe(0);
     const encoded = rom.tracks.encode(MUSIC, good);

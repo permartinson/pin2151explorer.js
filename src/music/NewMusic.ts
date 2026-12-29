@@ -82,6 +82,7 @@ export const invalidMusic = (message: string) => new Pin2151ExplorerError("inval
 
 /** Throws if something in the music can't be used. */
 export function checkMusic(music: NewMusic): void {
+  checkLists(music);
   const { channels, instruments, sounds = [], writes = [], keptChannels = [] } = music;
   checkLength(music);
   if (channels.length > CHANNELS) throw invalidMusic("The YM2151 has 8 channels.");
@@ -101,6 +102,15 @@ export function checkMusic(music: NewMusic): void {
   if (writes.some(({ register }) => !lfoRegisters.includes(register))) {
     throw invalidMusic("Only registers 18, 19 and 1B can be written to.");
   }
+}
+
+/** Programs without types can leave them out. */
+function checkLists({ channels, instruments }: NewMusic): void {
+  if (!Array.isArray(channels) || !channels.every(Array.isArray)) {
+    throw invalidMusic("The music must have an array of channels, each with an array of events.");
+  }
+  if (!Array.isArray(instruments))
+    throw invalidMusic("The music must have an array of instruments.");
 }
 
 function checkLength({ duration, loopStartTime = 0, stepDuration = 1 }: NewMusic): void {
