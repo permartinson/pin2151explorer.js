@@ -1,6 +1,6 @@
 {
   "name": "pin2151explorer",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Pin2151Explorer.js is a JavaScript library that reads and changes the sound ROM files of pinball games with the YM2151 sound chip, from the time before DCS: speech, sampled sounds and music",
   "author": "Per Martinson",
   "license": "BSD-3-Clause",
