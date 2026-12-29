@@ -92,6 +92,15 @@ describe("damaged ROMs", () => {
     }
   });
 
+  test("with a loop that goes backwards in time", () => {
+    // The program has times as signed numbers, so FFF0 is 16 ticks back
+    const voice = music(chooseInstrument(), loop(0), note(0x3e, 5), rest(0xfff0), endLoop());
+    const { u18, u15 } = makeRom({ commands: [[1, 0]], music: [{ 0: voice }] });
+    const track = Pin2151Explorer.load([u18, u15]).tracks.get(0);
+    expect(track?.duration).toBeLessThan(5);
+    expect(track?.isCut).toBe(false);
+  });
+
   test("with commands that start themselves", () => {
     const start = music(chooseInstrument(), note(0x3e, 1), command(0), end());
     expect(readEverything(makeRom({ commands: [[1, 0]], music: [{ 0: start }] }))).toBe("read");

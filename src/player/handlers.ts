@@ -1,6 +1,7 @@
 import { INSTRUMENT_SIZE } from "../rom/RomContext.js";
 import { registers } from "../synth/registers.js";
 import type { Code } from "../tracks/instructions.js";
+import { registerOf } from "./Board.js";
 import type { Board } from "./Board.js";
 import { addToField, findField, subtractFromField } from "./fields.js";
 import { changeFieldInSteps, glide, makeQuieter, quieterInSteps } from "./gradual.js";
@@ -16,7 +17,6 @@ const YM_CHANNELS = 8;
 const SPEECH_CHECK_TICKS = 10;
 const NO_PHRASE = 0xff;
 const SAME_VARIANT = 0xff;
-const FAST_RELEASE = 0x0f;
 
 /** The registers in the order that an instrument has them. */
 const instrumentRegisters = [
@@ -24,7 +24,6 @@ const instrumentRegisters = [
   registers.lfoSensitivity,
   ...Array.from({ length: INSTRUMENT_SIZE - 2 }, (_, i) => registers.multiple + YM_CHANNELS * i),
 ];
-const releaseRegisters = [0x00, 0x08, 0x10, 0x18].map((offset) => registers.release + offset);
 
 const noteHandlers = {
   note: ({ board }, voice, [note, length]) => {
@@ -66,7 +65,8 @@ const noteHandlers = {
     voice.gradual = glide(board, { note, count, wait, amount, lastWait, lastAmount });
   },
   "glide-of-fixed-steps": ({ board }, voice, [note, , count, amount, lastWait, lastAmount]) => {
-    voice.gradual = glide(board, { note, count, wait: 7, amount, lastWait, lastAmount });
+    const wait = board.ctx.program.glideStep ?? 0;
+    voice.gradual = glide(board, { note, count, wait, amount, lastWait, lastAmount });
   },
   rest,
   "short-rest": rest,
@@ -87,17 +87,19 @@ const noteHandlers = {
   "set-effect-channel-transposition": (player, voice, [transposition]) => {
     transposeChannel(player, voice, player.board.effects, transposition);
   },
-  "transpose-music": ({ board }, _, [change]) => {
-    transposeAll(board, board.music, board.music.transposition + change);
+  "transpose-music": (player, voice, [change]) => {
+    const { board } = player;
+    transposeAll(player, voice, board.music, board.music.transposition + change);
   },
-  "transpose-effects": ({ board }, _, [change]) => {
-    transposeAll(board, board.effects, board.effects.transposition + change);
+  "transpose-effects": (player, voice, [change]) => {
+    const { board } = player;
+    transposeAll(player, voice, board.effects, board.effects.transposition + change);
   },
-  "set-music-transposition": ({ board }, _, [transposition]) => {
-    transposeAll(board, board.music, transposition);
+  "set-music-transposition": (player, voice, [transposition]) => {
+    transposeAll(player, voice, player.board.music, transposition);
   },
-  "set-effect-transposition": ({ board }, _, [transposition]) => {
-    transposeAll(board, board.effects, transposition);
+  "set-effect-transposition": (player, voice, [transposition]) => {
+    transposeAll(player, voice, player.board.effects, transposition);
   },
   "follow-effect-transposition": ({ board }, { channelBit }) => {
     board.followingChannels |= channelBit;
@@ -124,27 +126,30 @@ function transposeChannel(player: Player, voice: Voice, side: Side, transpositio
   updatePitch(board, voice);
 }
 
-function transposeAll(board: Board, side: Side, transposition: number) {
+/** Writes the pitches for the side of the voice, even if the other is transposed. */
+function transposeAll(player: Player, voice: Voice, side: Side, transposition: number) {
+  const { board } = player;
   side.transposition = toInt16(transposition);
+  if (side === board.music && player.nextInstruction(voice).isMusic) voice.side = board.music;
   for (let channel = YM_CHANNELS - 1; channel >= 0; channel--) {
-    updatePitch(board, { side, channel, channelBit: 1 << channel });
+    updatePitch(board, { side: voice.side, channel, ymChannel: channel, channelBit: 1 << channel });
   }
 }
 
 const registerHandlers = {
   instrument: ({ board }, voice, [number]) => {
-    const { channel, side } = voice;
+    const { channel, ymChannel, side } = voice;
     if (!board.isSilenced(voice)) {
-      if (side === board.music) {
-        for (const register of releaseRegisters) board.write(register + channel, FAST_RELEASE);
-      }
-      board.keyOff(channel);
+      if (side === board.music || board.ctx.program.hasSilentInstruments) board.silence(ymChannel);
+      else board.keyOff(ymChannel);
     } else {
       voice.wait(0);
     }
     const values = board.ctx.instrument(number);
-    instrumentRegisters.forEach((register, i) => board.set(voice, register + channel, values[i]));
-    side.instruments[channel] = number;
+    instrumentRegisters.forEach((register, i) => {
+      board.set(voice, registerOf(register, channel), values[i]);
+    });
+    side.instruments[ymChannel] = number;
   },
   quieter: ({ board }, voice, [amount]) => {
     makeQuieter(board, voice, amount);
@@ -156,30 +161,29 @@ const registerHandlers = {
   "add-to-field": changeField(addToField),
   "subtract-from-field": changeField(subtractFromField),
   "change-field-in-steps": ({ board, startGradual }, voice, operands) => {
-    startGradual(voice, changeFieldInSteps(board, voice.channel, operands));
+    startGradual(voice, changeFieldInSteps(board, voice.ymChannel, operands));
   },
   "end-effect": (player, voice) => {
     const { board } = player;
-    const { channel, channelBit } = voice;
+    const { channel, ymChannel, channelBit } = voice;
     restoreTempo(board);
     board.takenChannels &= ~channelBit;
-    for (const register of releaseRegisters) board.write(register + channel, FAST_RELEASE);
-    board.keyOff(channel);
+    board.silence(ymChannel);
     const restore = (register: number) => board.write(register, board.music.registers[register]);
-    restore(registers.keyFraction + channel);
+    restore(registerOf(registers.keyFraction, channel));
     if (board.takenChannels === 0) {
       const { lfoRate, lfoWaveform, tremoloDepth, vibratoDepth } = registers;
       [lfoRate, lfoWaveform, tremoloDepth, vibratoDepth].forEach(restore);
     }
-    for (const register of instrumentRegisters) restore(register + channel);
-    player.stopEffectVoices((other) => other.channel === channel);
+    for (const register of instrumentRegisters) restore(registerOf(register, channel));
+    player.stopEffectVoices((other) => other.channel === ymChannel);
     voice.isStopped = true;
   },
 } satisfies Partial<Record<Code, Handler>>;
 
 function changeField(change: (value: number, mask: number, amount: number) => number): Handler {
   return ({ board }, voice, [number, amount]) => {
-    const field = findField(number, voice.channel);
+    const field = findField(number, voice.ymChannel);
     if (!field) return;
     const value = voice.side.registers[field.register];
     board.set(voice, field.register, change(value, field.mask, amount) & 0xff);

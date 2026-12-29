@@ -156,11 +156,11 @@ export class InstructionReader {
   private revision = 0;
 
   constructor(private readonly ctx: RomContext) {
-    const { usedCodes, hasFixedGlideStep } = ctx.program;
+    const { usedCodes, glideStep } = ctx.program;
     const last = usedCodes[0x3a] ? lastCodes.newer : lastCodes.older;
     this.codes = usedCodes.map((isUsed, number) => {
       const code = isUsed ? (codes[number] ?? last[number] ?? "unknown") : "unknown";
-      return code === "glide" && hasFixedGlideStep ? "glide-of-fixed-steps" : code;
+      return code === "glide" && glideStep !== undefined ? "glide-of-fixed-steps" : code;
     });
   }
 

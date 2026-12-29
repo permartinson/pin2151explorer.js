@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Doctor Who, White Water and Hot Shot Basketball can be opened. The library said that U18 was missing.
 - `rom.game.name` is there for all known games after their sounds have been replaced and the files saved. Only six games had it.
 - New music can be silent, or hold a note, for more than 32767 ticks (from about a minute, depending on the tempo). The game skipped the wait and went on at once.
+- Harley-Davidson is played right. 67 of its tracks had wrong notes, and the music often ended after a few.
+- The pitch when all music or all effects are transposed, notes that effects play on the channels for sampled sounds, the command that stops the music, very long waits, and in some games the end of a note before another instrument. This changes a few tracks in most games.
+- A track in a damaged file that goes back in time is stopped at once.
 
 ## [0.5.0] - 2026-12-28
 

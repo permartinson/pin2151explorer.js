@@ -32,6 +32,10 @@ export interface MadeUpGame {
   readonly tempo?: number;
   /** False for a program where a call inside a call loses the way back. */
   readonly hasNestedCalls?: boolean;
+  /** The ticks for each step of all glides. Without it every glide has its own number. */
+  readonly glideStep?: number;
+  /** True for a program where effects also silence a note before they change the instrument. */
+  readonly hasSilentInstruments?: boolean;
   /** True for a program that reads the list of checksums with the register Y instead of X. */
   readonly usesY?: boolean;
   /** Addresses from C000 with nothing in them. They must not be where the tables are. */
@@ -125,7 +129,7 @@ export function makeRom(game: MadeUpGame): MadeUpRom {
 
 /** Only the few instructions of a sound program that the library looks for, and its tables. */
 function writeProgram(u18: Uint8Array, game: MadeUpGame) {
-  const { tempo = 0x40, hasNestedCalls = true, usesY } = game;
+  const { tempo = 0x40, hasNestedCalls = true, glideStep, hasSilentInstruments, usesY } = game;
   const set = (address: number, bytes: readonly number[]) => u18.set(bytes, address + FIXED);
   const tables = { checksums: 0xd000, notes: 0xd100, keyCodes: 0xd200, volumes: 0xd300 };
   const handlers = 0xd400;
@@ -156,6 +160,8 @@ function writeProgram(u18: Uint8Array, game: MadeUpGame) {
   set(0xdd40, [0x86, tempo, 0x97, 0x38, 0x97, 0x3a]);
   set(handlerOf(0x08), [0x86, 0x05, 0x3d]);
   if (hasNestedCalls) set(handlerOf(0x13), [0x81, 0x08, 0x27]);
+  if (glideStep !== undefined) set(handlerOf(0x1f), [0xc6, glideStep, 0x4f, 0xe3]);
+  if (hasSilentInstruments) set(handlerOf(0x0c), [0xcb, 0xe0, 0x86, 0x0f]);
 }
 
 /** Makes the sum of each part and its bank byte 0, as in a real game. */

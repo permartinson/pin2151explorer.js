@@ -12,6 +12,7 @@ const SAMPLED_BYTES_PER_INTERRUPT = 0.5;
 const SPEECH_BYTES_PER_INTERRUPT = 0.5;
 const INTERRUPTS_WITHOUT_TEMPO = 0x100;
 const FULL_SAMPLE_VOLUME = 0xff;
+const FAST_RELEASE = 0x0f;
 
 /**
  * How long the program needs for a write, in samples. It is part of the sound: when a note
@@ -127,14 +128,22 @@ export class Board {
 
   public keyOff(channel: number) {
     this.write(registers.key, channel);
-    this.noteEnds.push({ time: Math.round(this.clock), channel });
+    this.noteEnds.push({ time: Math.round(this.clock), channel: channel & 7 });
+  }
+
+  /** Ends the note on a channel, without the time that it would have been heard after that. */
+  public silence(channel: number) {
+    for (const offset of [0x00, 0x08, 0x10, 0x18]) {
+      this.write(registers.release + offset + channel, FAST_RELEASE);
+    }
+    this.keyOff(channel);
   }
 
   /** Writes the pitch of the note that the voice remembers. */
   public writePitch(voice: VoiceChannel): Pitch {
     const pitch = findPitch(this, voice);
-    this.write(registers.keyCode | voice.channel, pitch.keyCode);
-    this.write(registers.keyFraction | voice.channel, pitch.fraction);
+    this.write(registerOf(registers.keyCode, voice.channel), pitch.keyCode);
+    this.write(registerOf(registers.keyFraction, voice.channel), pitch.fraction);
     return pitch;
   }
 
@@ -181,7 +190,7 @@ export class Board {
 
   /** Makes everything silent and forgets it. */
   public reset() {
-    for (let i = 0; i < 0x20; i++) this.write(registers.release + i, 0x0f);
+    for (let i = 0; i < 0x20; i++) this.write(registers.release + i, FAST_RELEASE);
     for (let channel = 7; channel >= 0; channel--) this.keyOff(channel);
     this.stopSample();
     this.stopSpeech();
@@ -232,6 +241,12 @@ export class Board {
     return Math.min(...levels);
   }
 }
+
+/**
+ * The register for a channel. An effect on a channel for sampled sounds can change the YM2151 too,
+ * and for some registers the program doesn't notice that they aren't there, and changes others.
+ */
+export const registerOf = (first: number, channel: number) => (first + channel) & 0xff;
 
 /** The registers with the levels of the operators that are heard, in the order they are written. */
 export function carriersOf(algorithm: number): number[] {

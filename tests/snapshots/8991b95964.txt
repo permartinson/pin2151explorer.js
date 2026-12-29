@@ -119,11 +119,11 @@ U14: 131072 bytes, valid true
 58: 2 tracks: 266f81cab645
 
 # Tracks
-01: music, 1640 notes, 367 sounds, 87.89 s, loop from 43.95: e1fdb94fd21c
+01: music, 1640 notes, 367 sounds, 87.89 s, loop from 43.95: 2b2f54bec132
 02: music, 12 notes, 0 sounds, 5.49 s: bb0df6e780f6
 03: music, 22894 notes, 2245 sounds, 600.88 s, cut: 76b04ae55b38
-04: music, 1333 notes, 173 sounds, 39.04 s, loop from 0.42: 042c1a33d152
-05: music, 18848 notes, 0 sounds, 600.00 s, cut: 6a0300c6d30e
+04: music, 1333 notes, 173 sounds, 39.04 s, loop from 0.42: b2fb1133ab54
+05: music, 18848 notes, 0 sounds, 600.00 s, cut: c7d2e9743d33
 06: music, 48 notes, 0 sounds, 5.49 s: 2403f3b5e7ae
 10: speech, 0 notes, 1 sounds, 2.24 s: c9953729425c
 11: speech, 0 notes, 1 sounds, 1.56 s: b7e1e1383e05

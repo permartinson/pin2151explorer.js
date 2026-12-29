@@ -1,3 +1,4 @@
+import { toInt16 } from "./notes.js";
 import type { Side } from "./Side.js";
 
 /** Where a loop goes back to, and how many passes are left. 0: it never ends. */
@@ -15,7 +16,7 @@ export interface Gradual {
 }
 
 /** The channel of a voice. An effect and the music can use the same one at the same time. */
-export type VoiceChannel = Pick<Voice, "side" | "channel" | "channelBit">;
+export type VoiceChannel = Pick<Voice, "side" | "channel" | "ymChannel" | "channelBit">;
 
 /**
  * Follows the instructions for one channel. A track has up to 10 at the same time, and another for
@@ -44,6 +45,9 @@ export class Voice {
   public quietSince: number | undefined;
   /** True if it only waits, over and over, and never will do anything else. */
   public isIdle = false;
+  /** How many instructions it has done since it last came further in time than ever before. */
+  public instructionCount = 0;
+  private latestDue: number;
   private quietState: string | undefined;
 
   constructor(
@@ -55,12 +59,18 @@ export class Voice {
     this.bank = start.bank;
     this.position = start.position;
     this.due = start.due;
+    this.latestDue = start.due;
     this.lateness = start.lateness ?? 0;
+  }
+
+  /** The channel of the YM2151 that it changes. Voices for sampled sounds can do that too. */
+  public get ymChannel(): number {
+    return this.channel & 7;
   }
 
   /** The bit for the channel, in the numbers that tell which channels the effects have taken. */
   public get channelBit(): number {
-    return 1 << (this.channel & 7);
+    return 1 << this.ymChannel;
   }
 
   /** True for the channels after those of the YM2151. */
@@ -68,8 +78,13 @@ export class Voice {
     return this.channel >= 8;
   }
 
+  /** The program has the time as a signed number of 2 bytes, so a very long wait is none at all. */
   public wait(ticks: number) {
-    this.due += ticks;
+    this.due += toInt16(ticks);
+    if (this.due > this.latestDue) {
+      this.latestDue = this.due;
+      this.instructionCount = 0;
+    }
     this.isWaiting = true;
   }
 

@@ -82,11 +82,11 @@ export function glide(board: Board, operands: GlideOperands): Gradual {
   let left = count;
   let position: number | undefined;
   const move = (voice: Voice, change: number) => {
-    const { side, channel } = voice;
-    const fraction = registers.keyFraction | channel;
+    const { side, ymChannel } = voice;
+    const fraction = registers.keyFraction | ymChannel;
     position ??= (note << 8) | side.registers[fraction];
     position = (position + change) & 0xffff;
-    side.registers[registers.keyCode | channel] = board.ctx.program.keyCode(position >> 8);
+    side.registers[registers.keyCode | ymChannel] = board.ctx.program.keyCode(position >> 8);
     side.registers[fraction] = position & 0xff;
     if (!board.isSilenced(voice)) board.writePitch(voice);
   };
@@ -101,9 +101,9 @@ export function glide(board: Board, operands: GlideOperands): Gradual {
 }
 
 function changeLevels(board: Board, voice: Voice, change: (level: number) => number) {
-  const { side, channel } = voice;
-  for (const first of carriersOf(side.registers[registers.connection | channel] & 7)) {
-    const register = first + channel;
+  const { side, ymChannel } = voice;
+  for (const first of carriersOf(side.registers[registers.connection | ymChannel] & 7)) {
+    const register = first + ymChannel;
     board.set(voice, register, change(side.registers[register]));
   }
 }

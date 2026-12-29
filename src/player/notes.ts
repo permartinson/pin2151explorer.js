@@ -19,39 +19,41 @@ export interface Pitch {
  * Calculates a pitch the way the program does, in 1/256 semitones and with its limits. What it does
  * with notes that are too low looks odd, but some tracks come there.
  */
-export function findPitch(board: Board, { side, channel, channelBit }: VoiceChannel): Pitch {
+export function findPitch(board: Board, { side, ymChannel, channelBit }: VoiceChannel): Pitch {
   const { semitones, keyCode } = board.ctx.program;
-  const note = side.registers[registers.keyCode | channel];
-  let value = (semitones[note] << 8) | side.registers[registers.keyFraction | channel];
+  const note = side.registers[registers.keyCode | ymChannel];
+  let value = (semitones[note] << 8) | side.registers[registers.keyFraction | ymChannel];
   if (side === board.music || (board.followingChannels & channelBit) !== 0) {
     value = Math.max(0, toInt16(value + side.transposition));
     value = limitHighest(value);
   }
-  value = limitHighest(toInt16(value + side.transpositions[channel]));
+  value = limitHighest(toInt16(value + side.transpositions[ymChannel]));
   const semitone = value >> 8;
   const fraction = value & 0xff;
   return { keyCode: keyCode(semitone), fraction, pitch: semitone + LOWEST_NOTE + fraction / 256 };
 }
 
 export function playNote(board: Board, voice: Voice, note: number) {
-  const { side, channel } = voice;
-  side.registers[registers.keyCode | channel] = note;
+  const { side, channel, ymChannel } = voice;
+  side.registers[registers.keyCode | ymChannel] = note;
   if (board.isSilenced(voice)) return;
-  stopNoise(board, channel);
+  stopNoise(board, ymChannel);
   board.keyOff(channel);
   const { pitch } = board.writePitch(voice);
   board.write(registers.key, ALL_OPERATORS | channel);
-  board.addNote({ channel, pitch, isTied: false, instrument: side.instruments[channel] });
+  const instrument = side.instruments[ymChannel];
+  board.addNote({ channel: ymChannel, pitch, isTied: false, instrument });
 }
 
 /** Changes the pitch of the note without a new attack. */
 export function continueNote(board: Board, voice: Voice, note: number) {
-  const { side, channel } = voice;
-  side.registers[registers.keyCode | channel] = note;
+  const { side, ymChannel } = voice;
+  side.registers[registers.keyCode | ymChannel] = note;
   if (board.isSilenced(voice)) return;
-  stopNoise(board, channel);
+  stopNoise(board, ymChannel);
   const { pitch } = board.writePitch(voice);
-  board.addNote({ channel, pitch, isTied: true, instrument: side.instruments[channel] });
+  const instrument = side.instruments[ymChannel];
+  board.addNote({ channel: ymChannel, pitch, isTied: true, instrument });
 }
 
 /** Only the last channel can have noise, and it is off until the track turns it on. */

@@ -265,7 +265,7 @@ U14: 524288 bytes, valid true
 # Tracks
 01: music, 700 notes, 357 sounds, 53.48 s, loop from 0.61: 10635e8e5295
 02: music, 2247 notes, 95 sounds, 97.19 s, loop from 10.68: 485057714761
-03: music, 1436 notes, 260 sounds, 129.17 s, loop from 32.30: af8235850456
+03: music, 1436 notes, 260 sounds, 129.17 s, loop from 32.30: a5628b0adbc9
 04: music, 1036 notes, 0 sounds, 60.64 s, loop from 0.56: 3d790f9cc055
 05: music, 1611 notes, 279 sounds, 111.75 s, loop from 10.82: 517ba434d5a8
 06: music, 1956 notes, 549 sounds, 78.65 s, loop from 31.79: 7f4870f90c8e
@@ -275,12 +275,12 @@ U14: 524288 bytes, valid true
 0A: music, 382 notes, 84 sounds, 19.33 s, loop from 9.72: ddb9c149c9c7
 0B: music, 3404 notes, 423 sounds, 113.41 s, loop from 47.33: 06b54424bdf7
 0C: music, 1233 notes, 301 sounds, 91.62 s, loop from 21.04: 865dd49ecac0
-0D: music, 583 notes, 35 sounds, 23.75 s, loop from 14.14: 133ee022821d
+0D: music, 583 notes, 35 sounds, 23.75 s, loop from 14.14: 2ab318394384
 0E: music, 128 notes, 273 sounds, 23.96 s: c9274b74b32c
 10: music, 700 notes, 357 sounds, 53.48 s, loop from 0.61: f8ef52c461c2
 11: music, 700 notes, 357 sounds, 53.48 s, loop from 0.61: 9901871ed373
 12: music, 2247 notes, 95 sounds, 97.19 s, loop from 10.68: e83f68d99ab6
-13: music, 1436 notes, 260 sounds, 129.17 s, loop from 32.30: 92c350c1c755
+13: music, 1436 notes, 260 sounds, 129.17 s, loop from 32.30: 64ecefdbfeaa
 14: music, 1611 notes, 279 sounds, 111.75 s, loop from 10.82: 2a0e5eeec072
 15: music, 1036 notes, 0 sounds, 60.64 s, loop from 0.56: cf76096774ce
 16: music, 1956 notes, 549 sounds, 78.65 s, loop from 31.79: 424322712770

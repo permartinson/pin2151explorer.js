@@ -133,7 +133,7 @@ The game asks the sound board for a track by its number. A track is a small prog
 - `track.nextTrack`: `number` and `time` for music that starts other music when it is done, or `undefined`. The other music is then a part of this track too.
 - `track.duration`: the length in seconds, with the intro and one time through the part that repeats.
 - `track.loop`: `startTime` and `endTime` of the part that repeats until something stops it, or `undefined` if the track ends. What comes before is the intro. `startTick` and `endTick` are the same in ticks.
-- `track.isCut`: `true` for the few tracks that go on for more than 10 minutes without repeating. The rest of them is left out.
+- `track.isCut`: `true` for a track that goes on for more than 10 minutes without repeating, because its channels have loops of different lengths, or because the pitch moves a little each time. Most games have a few. The rest of the track is left out.
 - `track.notes`: the notes on the YM2151 in the order they start. Each has `time` and `duration` in seconds, `channel` (0 to 7), `pitch` (in semitones, where 60 is middle C, and with decimals), `instrument` (its number in `rom.instruments`), `volume` (0 to 127), and `isTied` (`true` if it continues from the note before without a new attack).
 - `track.sounds`: the sampled sounds and the speech in the order they start. Each has `time`, `kind`, `sound` (its index in `rom.sounds`), `address`, `duration` in seconds until it ends or something stops it, and `volume` when it starts (0 to 255).
 - `track.writes`: everything that the track writes to the registers of the YM2151, with `time`, `register` and `value`. It has what the notes don't tell, such as a volume that changes during a note, for programs that turn the music into another format.
@@ -268,7 +268,7 @@ A sound ROM with the wrong checksum is loaded anyway. `checksum.isValid` is then
 
 ## How close it is
 
-The library follows the sound program in the ROM, instruction by instruction, but it isn't an emulator. It was compared with one: 605 of 606 tracks in the tested games have the same notes in the same order, and most of them start within a millisecond of when they do there. When a volume changes little by little, a note can be one step of 0.75 dB louder or quieter.
+The library follows the sound program in the ROM, instruction by instruction, but it isn't an emulator. It was compared with one: in 20 sets of ROMs, 4734 of 4780 tracks write exactly the same to the YM2151 in the first 40 seconds, and most of the others differ in the order of two writes, or in a note that is let go after the end of the track. When a volume changes little by little, a note can be one step of 0.75 dB louder or quieter.
 
 - The sound chip gives exactly the same samples as [ymfm](https://github.com/aaronsgiles/ymfm).
 - The speech is decoded in the same way as in [PinMAME](https://github.com/vpinball/pinmame), and music, speech and sampled sounds are mixed with the same levels as there.

@@ -10,7 +10,7 @@ import { handlers } from "./handlers.js";
 import { Voice } from "./Voice.js";
 import type { Gradual } from "./Voice.js";
 
-/** A track can't do more than this without waiting. One that does is damaged. */
+/** A voice can't do more than this without coming further in time. One that does is damaged. */
 const MAX_INSTRUCTIONS = 1000;
 /** How long the program needs to look at a voice, and for an instruction, in samples. */
 const VOICE_TIME = 3;
@@ -144,6 +144,9 @@ export class Player {
         break;
       case commandTypes.stopSpeech:
         this.stopSpeech();
+        break;
+      case commandTypes.stopMusic:
+        this.stopMusic();
         break;
       case commandTypes.speech:
         this.startSpeech(value);
@@ -286,14 +289,13 @@ export class Player {
 
   private playVoice(voice: Voice) {
     voice.isWaiting = false;
-    let left = MAX_INSTRUCTIONS;
     while (!voice.isWaiting && !voice.isStopped) {
       this.board.due = voice.due - voice.lateness;
       const isDone = undefinedIfDamaged(() => {
         this.step(voice);
         return true;
       });
-      if (!isDone || left-- === 0) voice.isStopped = true;
+      if (!isDone || voice.instructionCount++ === MAX_INSTRUCTIONS) voice.isStopped = true;
       this.board.spend(INSTRUCTION_TIME);
     }
   }
@@ -350,6 +352,16 @@ export class Player {
     this.board.stopSpeech();
     const old = this.voices.filter(({ isSpeech }) => isSpeech);
     this.replace(old, [voice]);
+  }
+
+  private stopMusic() {
+    const { board } = this;
+    if (board.takenSamples === 0) board.stopSample();
+    for (const voice of this.voices) {
+      if (voice.side !== board.music || voice.isSpeech) continue;
+      voice.isStopped = true;
+      if (!voice.isSampled && !board.isSilenced(voice)) board.silence(voice.channel);
+    }
   }
 
   private stopSpeech() {

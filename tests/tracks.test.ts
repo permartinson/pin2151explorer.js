@@ -226,6 +226,38 @@ describe("tracks", () => {
     expect(before.filter(({ register }) => register === 0x28).pop()?.value).toBe(0x4a);
   });
 
+  test("play the notes in the channels for sampled sounds on the YM2151", () => {
+    const voice = music(chooseInstrument(), note(C4, 5), end());
+    const track = load({ commands: [[1, 0]], music: [{ 8: voice, 9: voice }] }).get(0);
+    expect(track?.notes.map(({ channel, pitch }) => [channel, pitch])).toEqual([
+      [1, 60],
+      [0, 60],
+    ]);
+  });
+
+  test("end when they stop the music", () => {
+    const tracks = load({
+      commands: [
+        [1, 0],
+        [0x11, 0],
+      ],
+      music: [
+        {
+          0: music(chooseInstrument(), loop(0), note(C4, 5), endLoop()),
+          1: music(rest(12), command(1), rest(5), end()),
+        },
+      ],
+    });
+    const track = tracks.get(0);
+    expect(track?.notes).toHaveLength(3);
+    expect(track?.loop).toBeUndefined();
+  });
+
+  test("don't wait at all when the time is too long for the program", () => {
+    const { notes } = musicWith(note(C4, 5), rest(0xffff), note(A4, 5), end());
+    expect(notes[1].time - notes[0].time).toBeLessThan(0.1);
+  });
+
   test("can be written as text", () => {
     const track = musicWith(note(A4, 30), loop(0), note(C4, 10), endLoop());
     expect(track.toText().replace(/\d+\.\d\d/g, "0.00")).toBe(

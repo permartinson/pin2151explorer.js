@@ -40,6 +40,7 @@ export const commandTypes = {
   effect: 0x04,
   stopSpeech: 0x06,
   speech: 0x07,
+  stopMusic: 0x11,
   waitingEffectFromList: 0x13,
   waitingEffect: 0x14,
 } as const;

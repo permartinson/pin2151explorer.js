@@ -5,7 +5,10 @@ import type { Command, RomContext } from "../rom/RomContext.js";
 import { SAMPLE_RATE } from "../time.js";
 import type { InstructionReader } from "./instructions.js";
 
-/** Every known track but four has ended or come back to its loop by then. */
+/**
+ * Almost all known tracks have ended or come back to their loop by then. In the others, the channels
+ * have loops of different lengths, or the pitch moves a little each time.
+ */
 const MAX_MINUTES = 10;
 const MAX_TIME = MAX_MINUTES * 60 * SAMPLE_RATE;
 

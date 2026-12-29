@@ -28,8 +28,10 @@ const patterns = {
   sampleVolumes: [0xa6, 0x8b, 0x97, 0x31],
   // STA <$38; STA <$3A, after LDA #tempo
   tempo: [0x97, 0x38, 0x97, 0x3a],
-  // LDB #7; CLRA; ADDD ...: a glide where a step always takes the time 7
-  fixedGlideStep: [0xc6, 0x07, 0x4f, 0xe3],
+  // LDB #ticks; CLRA; ADDD ...: a glide where all steps take the same time
+  fixedGlideStep: [0xc6, ANY, 0x4f, 0xe3],
+  // ADDB #$E0; LDA #$0F: the fastest release for a note, which is what silences it
+  silence: [0xcb, 0xe0, 0x86, 0x0f],
   // ANDB #7; TFR A,B: the wrong way, when the channel should be put in A before the last step
   wrongLastStep: [0xc4, 0x07, 0x1f, 0x89],
   // CMPA #8; BEQ: the program stops if a channel is inside 8 calls
@@ -48,8 +50,10 @@ export interface SoundProgram {
   readonly tempo: number;
   /** True for each code from 0 to 63 that the program has something to do for. */
   readonly usedCodes: readonly boolean[];
-  /** True if a glide always takes 7 for each step, and doesn't have a number for it. */
-  readonly hasFixedGlideStep: boolean;
+  /** The ticks that every step of a glide takes, or undefined if each glide has its own number. */
+  readonly glideStep: number | undefined;
+  /** True if an effect silences its last note before it gets another instrument, as music does. */
+  readonly hasSilentInstruments: boolean;
   /** True if the last step of a fade is by mistake made on another channel. */
   readonly hasWrongLastStep: boolean;
   /**
@@ -127,17 +131,19 @@ export function readSoundProgram(u18: Uint8Array): SoundProgram | undefined {
   const handlers = readHandlers(code, wordAt(code, handlersAt) - FIXED_START);
   // Every program has several codes that do nothing, and 20 is one of them in all games.
   const unused = handlers[0x20];
-  const has = (number: number, pattern: readonly number[]) => {
+  const handlerOf = (number: number) => {
     const start = handlers[number] - FIXED_START;
-    return find(code.subarray(start, start + HANDLER_SIZE), pattern) >= 0;
+    return code.subarray(start, start + HANDLER_SIZE);
   };
+  const has = (number: number, pattern: readonly number[]) => find(handlerOf(number), pattern) >= 0;
   return {
     checkedBanks: findChecksumList(u18),
     tempo: code[tempoAt - 1],
     usedCodes: handlers.map(
       (address) => address !== unused && address >= CODE_START && address < CODE_END,
     ),
-    hasFixedGlideStep: has(0x1f, patterns.fixedGlideStep),
+    glideStep: findGlideStep(handlerOf(0x1f)),
+    hasSilentInstruments: has(0x0c, patterns.silence),
     hasWrongLastStep: has(0x2f, patterns.wrongLastStep),
     hasNestedCalls: has(0x13, patterns.tooManyCalls),
     hasSampleNumbers: has(0x08, patterns.sampleNumber),
@@ -145,6 +151,11 @@ export function readSoundProgram(u18: Uint8Array): SoundProgram | undefined {
     keyCode: (semitone) => code[keyCodesAt + semitone] ?? 0,
     sampleVolumes: code.slice(volumesAt, volumesAt + 0x100),
   };
+}
+
+function findGlideStep(handler: Uint8Array): number | undefined {
+  const position = find(handler, patterns.fixedGlideStep);
+  return position < 0 ? undefined : handler[position + 1];
 }
 
 /** The key codes of 8 octaves. The chip skips every fourth number. */
