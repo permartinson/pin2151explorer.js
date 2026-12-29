@@ -139,6 +139,12 @@ describe("new music", () => {
     expect(track.sounds).toEqual([]);
   });
 
+  test("can be silent for longer than an instruction can wait", () => {
+    const track = replace(song([play(0, 60), off(20), play(40000, 64), off(40020)], 40050));
+    expect(pitches(track)).toEqual([60, 64]);
+    expect(ticksOf(track.notes)).toEqual([0, 40000]);
+  });
+
   test("ends if it has no loop", () => {
     const track = replace(song([play(0, 60), off(20)], 30));
     expect(track.loop).toBeUndefined();

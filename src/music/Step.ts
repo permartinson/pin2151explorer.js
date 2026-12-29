@@ -20,7 +20,8 @@ export type Action =
   | { readonly type: "rest" | "stop-sample" | "wait" };
 
 const IS_SHORT = 0x80;
-const LONGEST = 0xffff;
+/** The program has the time as a signed number of 2 bytes, and doesn't wait at all for longer. */
+const LONGEST = 0x7fff;
 const SHORT = 0x100;
 const waiting: Action = { type: "wait" };
 

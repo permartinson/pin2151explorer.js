@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Doctor Who, White Water and Hot Shot Basketball can be opened. The library said that U18 was missing.
 - `rom.game.name` is there for all known games after their sounds have been replaced and the files saved. Only six games had it.
+- New music can be silent, or hold a note, for more than 32767 ticks (from about a minute, depending on the tempo). The game skipped the wait and went on at once.
 
 ## [0.5.0] - 2026-12-28
 
