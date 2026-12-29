@@ -13,7 +13,7 @@ Pin2151Explorer.js is an independent project. It is not affiliated with, endorse
 
 ## Games
 
-The library reads the sound ROMs of WPC games from 1990 to 1993. It is tested with Funhouse, Slugfest, Terminator 2, The Addams Family, Creature from the Black Lagoon and Twilight Zone. Others from the same years should work, but haven't been tried. The sound program is a little different in each game, and the library reads what it needs to know about it from the ROM.
+The library reads the sound ROMs of WPC games from 1990 to 1993. These have been tried: Black Rose, Bram Stoker's Dracula, Creature from the Black Lagoon, Doctor Who, Fish Tales, Funhouse, Gilligan's Island, Harley-Davidson, Hot Shot Basketball, Hurricane, Slugfest, Terminator 2, The Addams Family and its Special Collectors Edition, The Getaway: High Speed II, The Machine: Bride of Pinbot, The Party Zone, Twilight Zone and White Water. The tests use six of them: Funhouse, Slugfest, Terminator 2, The Addams Family, Creature from the Black Lagoon and Twilight Zone. The sound program is a little different in each game, and the library reads what it needs to know about it from the ROM.
 
 Games from 1993 and on with DCS sound have another format, which DCSExplorer.js reads. System 11 games have the same sound chip, but the library can't read them.
 

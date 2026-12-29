@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Doctor Who, White Water and Hot Shot Basketball can be opened. The library said that U18 was missing.
+- `rom.game.name` is there for all known games after their sounds have been replaced and the files saved. Only six games had it.
+
 ## [0.5.0] - 2026-12-28
 
 ### Added

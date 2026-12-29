@@ -42,6 +42,12 @@ describe("load", () => {
     expect(rom.game.name).toBeUndefined();
   });
 
+  test("finds the list of checksums if the program reads it with another register", () => {
+    const files = makeRom({ commands: [[1, 0]], music: [{}], usesY: true });
+    const rom = Pin2151Explorer.load([files.u18, files.u15]);
+    expect(rom.files.map(({ checksum }) => checksum.isValid)).toEqual([true, true]);
+  });
+
   test("accepts the same file twice", () => {
     expect(Pin2151Explorer.load([u18, u15, u18, u15]).files).toHaveLength(2);
   });

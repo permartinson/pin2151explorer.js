@@ -32,6 +32,8 @@ export interface MadeUpGame {
   readonly tempo?: number;
   /** False for a program where a call inside a call loses the way back. */
   readonly hasNestedCalls?: boolean;
+  /** True for a program that reads the list of checksums with the register Y instead of X. */
+  readonly usesY?: boolean;
   /** Addresses from C000 with nothing in them. They must not be where the tables are. */
   readonly empty?: readonly (readonly [start: number, end: number])[];
 }
@@ -122,7 +124,8 @@ export function makeRom(game: MadeUpGame): MadeUpRom {
 }
 
 /** Only the few instructions of a sound program that the library looks for, and its tables. */
-function writeProgram(u18: Uint8Array, { tempo = 0x40, hasNestedCalls = true }: MadeUpGame) {
+function writeProgram(u18: Uint8Array, game: MadeUpGame) {
+  const { tempo = 0x40, hasNestedCalls = true, usesY } = game;
   const set = (address: number, bytes: readonly number[]) => u18.set(bytes, address + FIXED);
   const tables = { checksums: 0xd000, notes: 0xd100, keyCodes: 0xd200, volumes: 0xd300 };
   const handlers = 0xd400;
@@ -146,7 +149,7 @@ function writeProgram(u18: Uint8Array, { tempo = 0x40, hasNestedCalls = true }: 
   const handlerOf = (code: number) =>
     unusedCodes.includes(code) ? UNUSED_CODE : 0xde00 + 0x10 * code;
   set(handlers, Array.from({ length: 64 }, (_, code) => word(handlerOf(code))).flat());
-  set(0xdd00, [0x8e, ...word(tables.checksums), 0xe6, 0x80, 0xc1, 0xff]);
+  set(0xdd00, [0x8e, ...word(tables.checksums), 0xe6, usesY ? 0xa0 : 0x80, 0xc1, 0xff]);
   set(0xdd10, [0x84, 0x3f, 0x48, 0x8e, ...word(handlers)]);
   set(0xdd20, [0x8e, ...word(commandHandlers), 0xae, 0x8b, 0x35, 0x02, 0xad, 0x84]);
   set(0xdd30, [0x8e, ...word(tables.volumes), 0xa6, 0x8b, 0x97, 0x31]);

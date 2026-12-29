@@ -14,9 +14,12 @@ const CODE_COUNT = 64;
 const NOTE_COUNT = 128;
 const END_OF_LIST = 0xff;
 
+/** A byte in a pattern that is different between the games. */
+const ANY = -1;
+
 const patterns = {
-  // LDB ,X+; CMPB #$FF, after LDX #list
-  checksumList: [0xe6, 0x80, 0xc1, 0xff],
+  // LDB ,X+; CMPB #$FF, after LDX #list. Some games use Y instead of X.
+  checksumList: [0xe6, ANY, 0xc1, 0xff],
   // LDX #table; JSR [A,X], after ANDA #$3F; ASLA
   codeHandlers: [0x84, 0x3f, 0x48, 0x8e],
   // LDX D,X; PULS A; JSR ,X, after LDX #table
@@ -177,7 +180,8 @@ function loadBefore(code: Uint8Array, pattern: readonly number[]): number | unde
 }
 
 function find(bytes: Uint8Array, pattern: readonly number[], from = 0): number {
-  const isHere = (start: number) => pattern.every((byte, i) => bytes[start + i] === byte);
+  const isHere = (start: number) =>
+    pattern.every((byte, i) => byte === ANY || bytes[start + i] === byte);
   for (let start = from; start <= bytes.length - pattern.length; start++) {
     if (bytes[start] === pattern[0] && isHere(start)) return start;
   }
