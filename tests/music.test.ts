@@ -372,6 +372,27 @@ describe("editing music", () => {
     expect(rom.changedFiles).toEqual([]);
   });
 
+  test("changes which tracks use the sounds and the instruments", () => {
+    const rom = load(makeFiles());
+    const users = () => [rom.sounds.info(0)?.tracks, rom.instruments.get(0)?.tracks];
+    const before = users();
+    expect(before).toEqual([
+      [MUSIC, OTHER],
+      [MUSIC, OTHER, EFFECT],
+    ]);
+    const track = trackOf(rom);
+    rom.tracks.edit(MUSIC, rom.tracks.encode(MUSIC, song([], 50)));
+    expect(users()).toEqual([[OTHER], [OTHER, EFFECT]]);
+    expect(track.instruments).toEqual([]);
+    rom.tracks.edit(OTHER, rom.tracks.encode(OTHER, song([], 50)));
+    // The sound keeps its index even if no track plays it
+    expect(users()).toEqual([[], [EFFECT]]);
+    expect(rom.sounds.count).toBe(1);
+    rom.tracks.revert();
+    expect(users()).toEqual(before);
+    expect(track.instruments).toEqual([0]);
+  });
+
   test("can be stored, and made again", () => {
     const rom = load(makeFiles());
     const encoded = rom.tracks.encode(MUSIC, song([play(0, 70)], 50));

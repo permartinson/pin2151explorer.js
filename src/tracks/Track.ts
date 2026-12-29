@@ -115,7 +115,6 @@ export class Track {
 
   /** The numbers of the instruments that it uses, in `rom.instruments`. */
   public get instruments(): readonly number[] {
-    if (!this.isEdited) return this.entry.uses.instruments;
     return new UseFinder(this.ctx, this.reader).find(this.entry.command).instruments;
   }
 

@@ -43,13 +43,17 @@ export class MusicEditor {
   private readonly edits = new Map<number, readonly PlacedBytes[]>();
   private readonly known = new Map<number, OriginalMusic>();
   private knownGame: OriginalGame | undefined;
+  /** Those that the tracks used when the ROM was loaded. New music never replaces them. */
+  private readonly romInstruments: ReadonlyMap<number, Uint8Array>;
 
   constructor(
     private readonly ctx: RomContext,
     private readonly changes: RomChanges,
     private readonly sounds: Sounds,
-    private readonly instruments: Instruments,
-  ) {}
+    instruments: Instruments,
+  ) {
+    this.romInstruments = new Map([...instruments].map(({ number, bytes }) => [number, bytes]));
+  }
 
   public isEdited(number: number): boolean {
     return this.edits.has(number);
@@ -69,7 +73,7 @@ export class MusicEditor {
       ctx,
       game: findGameCodes(reader),
       mostCalls: owners.mostCalls,
-      romInstruments: new Map([...this.instruments].map(({ number, bytes }) => [number, bytes])),
+      romInstruments: this.romInstruments,
       idOfSound: (sound) => {
         const entry = this.sounds.sampledEntry(sound);
         if (entry === undefined) throw invalidMusic("Music can only play sampled sounds.");

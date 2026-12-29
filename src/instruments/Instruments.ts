@@ -48,15 +48,11 @@ export interface Instrument {
 
 /** The instruments that the tracks use. The ROM has no list of them, and no names. */
 export class Instruments implements Iterable<Instrument> {
-  private readonly tracksOf: ReadonlyMap<number, readonly number[]>;
-
   /** @internal */
   constructor(
     private readonly ctx: RomContext,
-    catalog: TrackCatalog,
-  ) {
-    this.tracksOf = catalog.tracksUsing(({ instruments }) => instruments);
-  }
+    private readonly catalog: TrackCatalog,
+  ) {}
 
   /** How many instruments there are. */
   public get count(): number {
@@ -73,6 +69,10 @@ export class Instruments implements Iterable<Instrument> {
     const tracks = this.tracksOf.get(number);
     const bytes = tracks && undefinedIfDamaged(() => this.ctx.instrument(number));
     return bytes ? readInstrument(number, bytes, tracks) : null;
+  }
+
+  private get tracksOf(): ReadonlyMap<number, readonly number[]> {
+    return this.catalog.users.instruments;
   }
 
   public *[Symbol.iterator](): Iterator<Instrument> {

@@ -51,7 +51,8 @@ export interface SoundInfo {
 }
 
 interface KnownSound extends OriginalSound {
-  readonly tracks: readonly number[];
+  /** The number of its track, if it has been added. */
+  readonly trackNumber?: number;
 }
 
 /**
@@ -104,7 +105,7 @@ export class Sounds implements Iterable<RomSound | null> {
   public info(index: number): SoundInfo | null {
     const sound = this.known[index] as KnownSound | undefined;
     if (!sound) return null;
-    const { kind, tracks } = sound;
+    const { kind } = sound;
     const { banks } = this.ctx;
     const recording = this.recordingOf(sound);
     const { bank, start, end } = recording;
@@ -123,7 +124,7 @@ export class Sounds implements Iterable<RomSound | null> {
       isEdited: this.editor.isEdited(index),
       sampleRate,
       duration: (size * SAMPLES_PER_BYTE[kind]) / sampleRate,
-      tracks,
+      tracks: this.tracksOf(sound),
     };
   }
 
@@ -196,7 +197,7 @@ export class Sounds implements Iterable<RomSound | null> {
       kind: "speech",
       recording: { bank: 0, start: 0, end: 0, entry: 0 },
       entries: [],
-      tracks: [lists.trackNumbers[index - this.loadedCount]],
+      trackNumber: lists.trackNumbers[index - this.loadedCount],
       isNew: true,
     });
     this.findEntries();
@@ -277,6 +278,13 @@ export class Sounds implements Iterable<RomSound | null> {
     return this.editor.emptySpace;
   }
 
+  private tracksOf({ trackNumber, entries }: KnownSound): readonly number[] {
+    if (trackNumber !== undefined) return [trackNumber];
+    const { recordings } = this.catalog.users;
+    const numbers = entries.flatMap((entry) => recordings.get(entry) ?? []);
+    return [...new Set(numbers)].sort((a, b) => a - b);
+  }
+
   /** Where the sound is now. */
   private recordingOf({ recording, entries }: KnownSound): Recording {
     return entries.length > 0 ? this.ctx.recordingAt(entries[0]) : recording;
@@ -334,23 +342,17 @@ function findSounds(
   kind: SoundKind,
   select: (uses: Uses) => readonly Recording[],
 ): KnownSound[] {
-  const recordings = new Map<string, Recording>();
-  const entries = new Map<string, Set<number>>();
-  const uses = catalog.tracksUsing((track) =>
-    select(track).map((recording) => {
-      const key = keyOf(kind, recording);
-      recordings.set(key, recording);
-      entries.set(key, (entries.get(key) ?? new Set()).add(recording.entry));
-      return key;
-    }),
-  );
-  return [...recordings].flatMap(([key, recording]) => {
+  const recordings = new Map<string, { recording: Recording; entries: Set<number> }>();
+  for (const recording of [...catalog.entries.values()].flatMap(({ uses }) => select(uses))) {
+    const key = keyOf(kind, recording);
+    const known = recordings.get(key);
+    if (known) known.entries.add(recording.entry);
+    else recordings.set(key, { recording, entries: new Set([recording.entry]) });
+  }
+  return [...recordings.values()].flatMap(({ recording, entries }) => {
     const chip = ctx.banks.locate(recording.bank, recording.start)?.chip;
     const isSound = chip !== undefined && !isSilent(ctx, kind, recording);
-    if (!isSound) return [];
-    return [
-      { kind, recording, entries: [...(entries.get(key) ?? [])], tracks: uses.get(key) ?? [] },
-    ];
+    return isSound ? [{ kind, recording, entries: [...entries] }] : [];
   });
 }
 

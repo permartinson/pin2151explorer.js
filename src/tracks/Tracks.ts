@@ -65,19 +65,24 @@ export class Tracks implements Iterable<Track> {
         "There isn't enough empty space in the ROM for the music.",
       );
     }
-    this.ctx.revision++;
+    this.update();
   }
 
   /** Puts back the music that the ROM had when it was loaded, or all of it without a number. */
   public revert(number?: number): void {
     this.editor.revert(number === undefined ? undefined : this.musicOf(number));
-    this.ctx.revision++;
+    this.update();
   }
 
   /** @internal Makes the changes again after the files have got other sizes. */
   public applyAgain(): void {
     this.editor.applyAgain();
     this.ctx.revision++;
+  }
+
+  private update(): void {
+    this.ctx.revision++;
+    this.catalog.updateUses();
   }
 
   private musicOf(number: number): number {

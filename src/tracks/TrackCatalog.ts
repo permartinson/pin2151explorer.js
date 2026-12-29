@@ -22,9 +22,16 @@ export interface CatalogEntry {
   readonly uses: Uses;
 }
 
+/** The numbers of the tracks that use each instrument, and each recording by its entry. */
+interface Users {
+  readonly instruments: ReadonlyMap<number, readonly number[]>;
+  readonly recordings: ReadonlyMap<number, readonly number[]>;
+}
+
 /** All tracks of a game, and what they use. The ROM has no lists of sounds or instruments. */
 export class TrackCatalog {
   private readonly known = new Map<number, CatalogEntry>();
+  private knownUsers: Users | undefined;
   public readonly reader: InstructionReader;
 
   constructor(private readonly ctx: RomContext) {
@@ -40,6 +47,7 @@ export class TrackCatalog {
   public update(): void {
     const { ctx, known } = this;
     const commands = ctx.readCommands();
+    this.knownUsers = undefined;
     for (const number of known.keys()) if (!commands.has(number)) known.delete(number);
     for (const [number, command] of commands) {
       if (known.has(number)) continue;
@@ -53,8 +61,28 @@ export class TrackCatalog {
     }
   }
 
-  /** The numbers of the tracks that use each of something. */
-  public tracksUsing<T>(select: (uses: Uses) => readonly T[]): Map<T, number[]> {
+  /** Reads what the tracks use again, after some of the music has been replaced. */
+  public updateUses(): void {
+    const { ctx, known, reader } = this;
+    this.knownUsers = undefined;
+    for (const [number, entry] of known) {
+      if (entry.kind === "speech") continue;
+      known.set(number, { ...entry, uses: new UseFinder(ctx, reader).find(entry.command) });
+    }
+  }
+
+  /** The numbers of the tracks that use something now. */
+  public get users(): Users {
+    this.knownUsers ??= {
+      instruments: this.tracksUsing(({ instruments }) => instruments),
+      recordings: this.tracksUsing(({ samples, phrases }) =>
+        [...samples, ...phrases].map(({ entry }) => entry),
+      ),
+    };
+    return this.knownUsers;
+  }
+
+  private tracksUsing<T>(select: (uses: Uses) => readonly T[]): Map<T, number[]> {
     const tracks = new Map<T, number[]>();
     for (const { number, uses } of this.entries.values()) {
       for (const used of new Set(select(uses))) {

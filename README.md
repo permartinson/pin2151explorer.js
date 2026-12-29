@@ -176,7 +176,7 @@ There is little empty space in the ROMs, so what comes again is stored once, als
 
 ### `rom.sounds`
 
-The ROM has no names for the sounds. These are the ones that the tracks play, in the order that their addresses had when the ROM was loaded, and then those that you have added.
+The ROM has no names for the sounds. These are the ones that the tracks play, in the order that their addresses had when the ROM was loaded, and then those that you have added. A sound keeps its index even if new music means that no track plays it any more.
 
 - `rom.sounds.count`: the number of sounds.
 - `rom.sounds.get(index)`: decodes the sound and returns a `RomSound`, or `null` if there is none, if it is damaged, or if it is in a missing file. `rom.sounds` can also be used in a `for...of` loop.
