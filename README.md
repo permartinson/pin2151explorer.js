@@ -141,7 +141,7 @@ The game asks the sound board for a track by its number. A track is a small prog
 - `track.instruments`: the numbers of the instruments that it uses.
 - `track.room`: about how many bytes new music can take. It gets smaller when other music takes some of the empty space, and is 0 for effects and speech, which can't be replaced.
 - `track.isEdited`: `true` after `rom.tracks.edit()`, until `revert()`.
-- `track.toWav(options?)`: a complete WAV file as a `Uint8Array`, with everything mixed: mono, 16 bits, 55930 samples per second. `{ loops: 3 }` plays the part that repeats three times. `{ loopPoints: true }` marks the last of them, for programs that can repeat it. Use two or more loops for that, because the notes from the intro can be heard a little into the first.
+- `track.toWav(options?)`: a complete WAV file as a `Uint8Array`, with everything mixed: mono, 16 bits, 55930 samples per second. `{ loops: 3 }` plays the part that repeats three times, and 10 is the most. `{ loopPoints: true }` marks the last of them, for programs that can repeat it. Use two or more loops for that, because the notes from the intro can be heard a little into the first.
 - `track.toSamples(options?)`: the same as an `Int16Array`.
 - `track.toText()`: the track as text. Times are in seconds:
 

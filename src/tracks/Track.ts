@@ -86,7 +86,7 @@ export interface TrackWavOptions extends TrackAudioOptions {
   readonly loopPoints?: boolean;
 }
 
-const MAX_LOOPS = 100;
+const MAX_LOOPS = 10;
 const FULL_VOLUME = 0xff;
 
 /** A piece of music, an effect or some speech, which the game asks for by its number. */

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- `toWav()` and `toSamples()` play the part that repeats at most 10 times, instead of 100. The longest track would have been almost 6 GB.
+
 ### Fixed
 - Doctor Who, White Water and Hot Shot Basketball can be opened. The library said that U18 was missing.
 - `rom.game.name` is there for all known games after their sounds have been replaced and the files saved. Only six games had it.

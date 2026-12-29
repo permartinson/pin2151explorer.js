@@ -293,6 +293,8 @@ describe("the audio of a track", () => {
     const [once, twice] = [looped.toSamples(), looped.toSamples({ loops: 2 })];
     expect(twice.length - once.length).toBe(loopLength);
     expect(twice.subarray(0, once.length)).toEqual(once);
+    const ten = looped.toSamples({ loops: 10 });
+    expect(looped.toSamples({ loops: 11 })).toHaveLength(ten.length);
     for (const loops of [0, -1, NaN]) expect(looped.toSamples({ loops })).toHaveLength(once.length);
   });
 
