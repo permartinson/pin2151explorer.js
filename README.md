@@ -92,7 +92,7 @@ console.log(music.size, rom.tracks.get(number).room);
 rom.tracks.edit(number, music);
 ```
 
-A minute of music takes about three seconds to play to a WAV file. In a browser that is best done in a web worker.
+A minute of music takes about three seconds to play to a WAV file. In a browser that is best done in a web worker. To play it without that wait, use `track.toSampleChunks()`.
 
 ## API
 
@@ -143,6 +143,7 @@ The game asks the sound board for a track by its number. A track is a small prog
 - `track.isEdited`: `true` after `rom.tracks.edit()`, until `revert()`.
 - `track.toWav(options?)`: a complete WAV file as a `Uint8Array`, with everything mixed: mono, 16 bits, 55930 samples per second. `{ loops: 3 }` plays the part that repeats three times, and 10 is the most. `{ loopPoints: true }` marks the last of them, for programs that can repeat it. Use two or more loops for that, because the notes from the intro can be heard a little into the first.
 - `track.toSamples(options?)`: the same as an `Int16Array`.
+- `track.toSampleChunks(options?)`: the same samples a quarter of a second at a time, for a `for...of` loop. Each chunk is made when you ask for it, so a program can start to play a long track at once, and doesn't need to have all of it in memory. Don't change the ROM until you have the last one.
 - `track.toText()`: the track as text. Times are in seconds:
 
 ```

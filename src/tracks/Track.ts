@@ -11,7 +11,8 @@ import { UseFinder } from "./findUses.js";
 import { followTrack } from "./followTrack.js";
 import type { Playback, TimeRange } from "./followTrack.js";
 import type { InstructionReader } from "./instructions.js";
-import { renderTrack } from "./renderTrack.js";
+import { renderChunks, renderTrack } from "./renderTrack.js";
+import type { ReadRecording } from "./renderTrack.js";
 import type { CatalogEntry, TrackKind } from "./TrackCatalog.js";
 import { describeTrack } from "./trackText.js";
 
@@ -216,9 +217,16 @@ export class Track {
    * file are silent.
    */
   public toSamples(options?: TrackAudioOptions): Int16Array {
-    return renderTrack(this.playback, countLoops(options), ({ bank, start, end }) =>
-      undefinedIfDamaged(() => this.ctx.banks.slice(bank, start, end)),
-    );
+    return renderTrack(this.playback, countLoops(options), this.readRecording);
+  }
+
+  /**
+   * The same samples as from `toSamples()`, a quarter of a second at a time. Each chunk is made
+   * when it is asked for, so a long track can start to play at once. Don't change the ROM before
+   * the last one.
+   */
+  public toSampleChunks(options?: TrackAudioOptions): Generator<Int16Array, void, undefined> {
+    return renderChunks(this.playback, countLoops(options), this.readRecording);
   }
 
   /** A complete WAV file with everything mixed: mono, 16 bits. */
@@ -244,6 +252,9 @@ export class Track {
     }
     return this.knownPlayback;
   }
+
+  private readonly readRecording: ReadRecording = ({ bank, start, end }) =>
+    undefinedIfDamaged(() => this.ctx.banks.slice(bank, start, end));
 
   private describeSound(event: RecordingEvent, index: number, volume: number): TrackSound[] {
     if (event.type !== "sample" && event.type !== "speech") return [];

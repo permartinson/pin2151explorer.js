@@ -21,6 +21,8 @@ const MAX_FADE = 3 * SAMPLE_RATE;
 const INAUDIBLE = 2;
 const SILENCE_AT_END = SAMPLE_RATE / 10;
 const SAMPLED_SILENCE = 0x80;
+/** A quarter of a second. */
+const CHUNK_SIZE = Math.floor(SAMPLE_RATE / 4);
 
 /** Reads the bytes of a recording, or undefined if they aren't in the loaded files. */
 export type ReadRecording = (recording: Recording) => Uint8Array | undefined;
@@ -31,29 +33,62 @@ export function renderTrack(
   passes: number,
   readRecording: ReadRecording,
 ): Int16Array {
+  return join([...renderChunks(playback, passes, readRecording)]);
+}
+
+/**
+ * The same samples a little at a time, all chunks but the last with `CHUNK_SIZE`. They are made
+ * when they are asked for, so the first is there long before the whole track would be.
+ */
+export function* renderChunks(
+  playback: Playback,
+  passes: number,
+  readRecording: ReadRecording,
+): Generator<Int16Array, void, undefined> {
   const { loop } = playback;
   const end = loop ? loop.start + passes * (loop.end - loop.start) : playback.end;
   const longest = loop ? end : end + MAX_FADE;
+  const nextSample = createMixer(playback, passes, readRecording);
+  // What comes after the last sound that is heard isn't a part of the track, so it waits here
+  // until something more is heard.
+  const waiting = new Int16Array(CHUNK_SIZE + SILENCE_AT_END);
+  let start = 0;
+  let lastHeard = end;
+  for (let i = 0; i < longest && i - lastHeard < SILENCE_AT_END; i++) {
+    const sample = nextSample(i);
+    waiting[i - start] = sample;
+    if (i > end && Math.abs(sample) > INAUDIBLE) lastHeard = i;
+    if (Math.min(i + 1, lastHeard) - start < CHUNK_SIZE) continue;
+    yield waiting.slice(0, CHUNK_SIZE);
+    waiting.copyWithin(0, CHUNK_SIZE);
+    start += CHUNK_SIZE;
+  }
+  if (lastHeard > start) yield waiting.slice(0, lastHeard - start);
+}
+
+/** Gives the samples of a track one by one, from the first. */
+function createMixer(playback: Playback, passes: number, readRecording: ReadRecording) {
   const writes = repeat(playback.writes, playback, passes);
   const events = repeat(playback.recordings, playback, passes);
   const chip = new Ym2151();
   const recordings = new RecordingMixer(readRecording);
-  const samples = new Int16Array(longest);
-
   let nextWrite = 0;
   let nextEvent = 0;
-  let lastHeard = end;
-  for (let i = 0; i < longest && i - lastHeard < SILENCE_AT_END; i++) {
-    for (; writes[nextWrite]?.time <= i; nextWrite++) {
+  return (time: number): number => {
+    for (; writes[nextWrite]?.time <= time; nextWrite++) {
       chip.write(writes[nextWrite].register, writes[nextWrite].value);
     }
-    for (; events[nextEvent]?.time <= i; nextEvent++) recordings.apply(events[nextEvent]);
+    for (; events[nextEvent]?.time <= time; nextEvent++) recordings.apply(events[nextEvent]);
     chip.clock();
     const mixed = YM_LEVEL * (chip.left + chip.right) + recordings.next();
-    samples[i] = Math.max(-0x8000, Math.min(0x7fff, Math.round(mixed)));
-    if (i > end && Math.abs(samples[i]) > INAUDIBLE) lastHeard = i;
-  }
-  return samples.slice(0, lastHeard);
+    return Math.max(-0x8000, Math.min(0x7fff, Math.round(mixed)));
+  };
+}
+
+function join(chunks: readonly Int16Array[]): Int16Array {
+  const samples = new Int16Array(chunks.reduce((sum, { length }) => sum + length, 0));
+  chunks.forEach((chunk, i) => samples.set(chunk, i * CHUNK_SIZE));
+  return samples;
 }
 
 /** The events of the intro, and then those in the loop once for each pass. */
